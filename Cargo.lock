@@ -618,11 +618,12 @@ dependencies = [
 
 [[package]]
 name = "housefile"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
  "csv",
+ "form_urlencoded",
  "hex",
  "jsonwebtoken",
  "regex",

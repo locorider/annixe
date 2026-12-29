@@ -1,5 +1,11 @@
 'use strict';
 
+function moneyNav() {
+  return `<div class="moneyNav"><h1>Finance</h1><div role="group" aria-label="Finance views">
+    ${['Finance','Forecast','Accounting'].map(t=>`<button data-action="tab:${t}" ${tab===t?'aria-current="page"':''}>${t==='Finance'?'Ledger':t}</button>`).join('')}
+  </div></div>`;
+}
+
 const financeView = (() => {
   let statement, property, unit, scope, page;
   const perPage = 12;
@@ -160,7 +166,7 @@ const financeView = (() => {
     if (!owns()) return '';
     if (!exists()) return `<section class="panel">${empty('Finance data is unavailable.') }${btn('tab:Finance','Reload finances','clock','barlink')}</section>`;
     return `<article class="finances">
-      <div class="sectionhead finHead"><h2>Finance</h2>
+      <div class="sectionhead finHead"><h2>Cash activity</h2>
         <div class="flex">
           ${btn('finCharge','Add charge','add')}
           ${btn('finExpense','Add expense','add')}

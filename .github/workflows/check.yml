@@ -30,7 +30,7 @@ jobs:
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy
       - name: Check the dashboard scripts
         run: |
-          for script in static/*.js tests/*.cjs; do node --check "$script"; done
+          for script in static/*.js tests/*.cjs tests/*.mjs mcp/*.mjs; do node --check "$script"; done
       - name: Enable PDF tests
         run: |
           python3 -m venv .local/pdf
@@ -42,7 +42,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit
       - run: npx --no-install playwright install --with-deps chromium
       - run: python3 -I -B tests/test_mailbox.py
-      - run: npm run test:workspace
+      - name: Enable event delivery tests
+        run: |
+          python3 -m venv .local/events
+          .local/events/bin/python -I -m pip install --only-binary=:all: -r scripts/requirements-events.txt
+      - run: ANNIXE_KAFKA_SMOKE=1 ANNIXE_EVENTS_PYTHON="$PWD/.local/events/bin/python" npm run test:workspace
 
   audit:
     runs-on: ubuntu-24.04

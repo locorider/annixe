@@ -37,3 +37,41 @@ Send one JSON object per `POST /api/{pid}/finance` with the current property rev
 | `remove_scenario` | `id` |
 
 Each property can hold up to 10,000 ledger entries including voids and 50 scenarios. References, reasons and project names accept up to 120 characters. The encrypted property register stores these details. General property responses and review exports omit the ledger. Review history may show the action, object number and revision. The service audits reads and writes. See the [finance tests](../tests/rust_finance.py) for examples.
+
+## Property accounts
+
+Open **Finance → Accounting**. The trial balance shows cumulative debit and credit activity through today. Operating result equals rental income less operating costs. It can differ from cash flow. For example, a charge for CHF 1,960 and receipt of CHF 1,700 leave CHF 260 receivable, while rental income includes the full charge.
+
+| Activity | Debit | Credit |
+| --- | --- | --- |
+| Rent due | 1100 Rent receivable | 3200 Rental income |
+| Receipt | 1020 Bank | 1100 Rent receivable |
+| Paid operating expense | 6000 Operating costs | 1020 Bank |
+| Supplier invoice | 6000 Operating costs | 2000 Suppliers payable |
+| Settlement of an existing payable | 2000 Suppliers payable | 1020 Bank |
+
+Ledger postings appear automatically once dated and active. An advance receipt can leave a credit in receivables before the charge falls due. Voids remove the original from the active journal. Keep an exported snapshot and reconcile any voids with earlier transfers. Annixe never recalls entries in another system.
+
+**Book invoice** matches one reviewed invoice document to one completed service visit. Confirm the reference, date and actual amount. Explain any difference from the recorded visit cost. Annixe keeps the invoice digest, visit reference, expected cost and explanation. It rejects reuse of an active invoice or visit. Post settlement through **New entry** using the last row above. Recording a second operating expense would double the cost.
+
+**New entry** also handles adjustments. Manual and imported entries affect the accounts only. Open a posting and select **Reverse entry** to retain the original and add the opposite posting with a reason. A reversal can occur once, on or after the original date. Correct ledger activity in the ledger.
+
+**Close period** permanently locks ledger and journal dates through the selected day for this property. Check totals, retain a copy of the journal and reconcile exports first. The owner can move the cutoff forward. Later corrections must use an open date.
+
+The five-account chart is a limited CHF management journal. It excludes VAT calculations, payroll, automatic bank reconciliation, statutory statements and multi-currency accounting. Agree the treatment of adjustments and tax with the responsible accountant.
+
+### Accounting API
+
+Use `GET /api/{pid}/accounting` for balances, ledger postings, journal records, completed visits and mappings. Send `POST` commands with the current `If-Match` revision. All money inputs are decimal strings and outputs use integer centimes. Each property accepts up to 10,000 additional postings including reversals.
+
+| Operation | Inputs |
+| --- | --- |
+| `post` | `day`, `reference`, `description`, `debit`, `credit`, `amount` and optional `invoice` with `document_id`, `contract_id`, `scheduled` and `reason` |
+| `reverse` | Original record `id`, `day` and `reason` |
+| `close` | Inclusive `through` date |
+| `map` | `format` and `mapping` with `accounts` keyed by local code, plus `chf_id` for bexio or `columns` and `delimiter` for mapped CSV |
+| `preview` | `format` and UTF-8 `text` for [journal exchange](exchange.md). Returns proposed rows, totals and a ticket. |
+| `import` | The same file text and format with the preview `ticket`. A successful import returns a batch ID. |
+| `export` | `format` and inclusive `from` and `through` dates. Returns an attachment. |
+
+See [integration tests](../tests/rust_accounting.py) for working requests and rejected inputs.

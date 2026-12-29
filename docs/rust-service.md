@@ -87,10 +87,13 @@ Use `Authorization: Bearer <access-token>` and `X-Housefile: 1` for every staff 
 | POST `/api/{pid}/plan` | Owner only. Send `units` with `unit`, integer `level` (−20 to 250), integer `position` (1–2,000) and optional strings `area`, `rooms`, `asking` and `vacant_since`. Each supplied unit replaces its placement. Put codes to remove in `remove`. Up to 2,000 placements per plan. |
 | GET or POST `/api/{pid}/maintenance` | [Repairs, quotes and sharing](maintenance.md) for owners and full reviewers. Only the owner can approve quotes or manage access. |
 | POST `/api/resident` | Local code and sequence protocol for one household, outside the staff token flow. Unavailable on HTTPS. |
-| GET or POST `/api/{pid}/workflows` | Owners can list, preview, save and run [workflows](workflows.md) and inspect the connection catalog. |
+| GET or POST `/api/{pid}/workflows` | Owners can list, test, preview, save and run [workflows](workflows.md) and inspect the connection catalog. |
 | GET or POST `/api/{pid}/services` | Owner-only [suppliers, contracts and service visits](services.md). |
 | POST `/api/{pid}/mail` | Local-only [email preview](mail.md). Send multipart field `file` and the current revision. |
 | GET or POST `/api/{pid}/finance` | Owner-only [ledger and scenarios](finance.md). |
+| GET or POST `/api/{pid}/forecast` | Owners can preview, save and export [12-month cash forecasts](forecast.md). |
+| GET or POST `/api/{pid}/accounting` | Owners can post and reverse [journal entries](finance.md#property-accounts), check invoices, close periods and [exchange files](exchange.md). |
+| GET `/api/{pid}/audit` | Owners can filter and export [audit events](events.md) by actor and activity. |
 | GET `/api/{pid}/tenancies` | Returns `tenancies` and the numeric property `version` for owners and full reviewers. |
 | POST `/api/{pid}/tenancies` | Send `unit`, `name`, `email`, `phone`, `start`, `end`. Use ISO dates and empty strings for missing contact fields or last day. Include `id` for edits. Owners may send only `{"id":123,"remove":true}` to remove a record. |
 | POST `/api/{pid}/tasks` | Create with `title`, `assignee`, `due` and optional `unit`. Close or reopen with `id`, `done` and a nonempty `note`. The latest note replaces the previous one. |
@@ -137,6 +140,8 @@ INSERT INTO hf.installation VALUES (1, decode(:'fingerprint','hex'));
 INSERT INTO hf.members VALUES (:'tenant', :'subject', 'owner');
 SQL
 ```
+
+Install [migration 002](events.md#upgrade-an-existing-database) with the same migration identity. Readiness requires the event table and its enabled audit trigger even when Kafka is off. The development launcher applies both migrations automatically.
 
 For a limited viewer, use the following statements in an approved operator session. Set the psql variables to the viewer’s identity and existing record IDs. A full grant uses `true` and needs no document rows. Removing a membership cascades to its grants. Review the resulting entries in `hf.access_history`.
 

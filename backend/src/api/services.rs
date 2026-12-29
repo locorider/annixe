@@ -190,6 +190,20 @@ fn advance(scheduled: Date, interval: &str, anchor: u8) -> Result<String> {
 }
 
 impl Services {
+    pub(super) fn billable(&self) -> Vec<Value> {
+        self.contracts.iter().map(|c|json!({"id":c.id,"title":c.title,"visits":c.visits.iter().map(|v|json!({"scheduled":v.scheduled,"date":v.date,"cost":v.cost})).collect::<Vec<_>>()})).collect()
+    }
+    pub(super) fn invoice_cost(&self, id: i64, scheduled: &str) -> Result<i64> {
+        let v = self
+            .contracts
+            .iter()
+            .find(|c| c.id == id)
+            .and_then(|c| c.visits.iter().find(|v| v.scheduled == scheduled))
+            .ok_or(Error::Invalid(
+                "Choose a completed visit from this property.",
+            ))?;
+        Ok(domain::cents(&v.cost)?)
+    }
     fn apply(&mut self, input: ServiceInput, today: Date) -> Result<(i64, &'static str)> {
         match input {
             ServiceInput::Supplier {

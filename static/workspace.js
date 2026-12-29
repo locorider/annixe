@@ -6,7 +6,7 @@ const workspace = (() => {
   const pageSize = 48;
   const firstWindow = () => group * windowCount;
   function clear() {
-    if (rust) {buildingView.clear();maintenanceView.clear();financeView.clear();workflowView.clear();servicesView.clear();mailView.clear();}
+    if (rust) {buildingView.clear();maintenanceView.clear();financeView.clear();forecastView.clear();accountingView.clear();auditView.clear();workflowView.clear();servicesView.clear();mailView.clear();}
     inventory=[];
     comparisons = directory = question = undefined;
     facet = 'All';
@@ -94,8 +94,8 @@ const workspace = (() => {
       return `<button class="${t===tab?'active ':''}${hide?'secondary':''}" ${t===tab?'aria-current="page"':''} data-action="tab:${t}">${title}</button>`;
     });
     if (compact) {
-      const selected=['Finance','Workflows','Services','Follow-ups','Report','History'].includes(tab);
-      buttons.push(btn('more',selected?tab:'More','down',selected?'moreMenu active':'moreMenu'));
+      const selected=['Finance','Forecast','Accounting','Workflows','Services','Follow-ups','Report','History'].includes(tab);
+      buttons.push(btn('more',['Forecast','Accounting'].includes(tab)?'Finance':selected?tab:'More','down',selected?'moreMenu active':'moreMenu'));
     }
     return buttons.join('');
   }

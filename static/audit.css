@@ -1,0 +1,32 @@
+.audit p { font-size: 14px; margin: 12px 0 16px }
+.auditTools, .auditActor, .auditExport { display:flex; align-items:center; flex-wrap:wrap; gap:10px; justify-content:space-between }
+.auditActor { overflow-wrap:anywhere; color:var(--accent); margin-top:12px; font-size:14px }
+.auditList { margin:14px 0; border-block:1px solid var(--dim); max-height:43dvh; overflow:auto; overscroll-behavior:contain }
+.auditEvent + .auditEvent { border-top:1px solid var(--dim) }
+.auditEvent[open] { background:var(--soft); padding-bottom:10px }
+.auditEvent summary { padding:12px 10px; cursor:pointer; list-style:none; display:grid; align-items:center; gap:14px; grid-template-columns:minmax(0,1fr) 170px 68px 20px }
+.auditEvent summary::-webkit-details-marker { display:none }
+.auditEvent summary:hover { background:var(--pale) }
+.auditEvent summary:focus-visible { outline:3px solid var(--accent); outline-offset:-3px }
+.auditEvent[open] summary svg { transform:rotate(180deg) }
+.auditTitle { font-weight:600; overflow-wrap:anywhere }
+.auditPerson { font-size:14px }
+.auditEvent small { margin-top:3px; font-size:12px }
+.auditEvent dl { display:grid; grid-template-columns:96px minmax(0,1fr); gap:7px 12px; margin:4px 10px; font-size:13px }
+.auditEvent dt { color:var(--muted) }
+.auditEvent dd { margin:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.auditEvent button { margin-left:10px }
+.auditExport { justify-content:flex-end; margin:12px 0 8px }
+.auditNote { text-align:right }
+@media(max-width:650px) {
+  .audit p { font-size:13px }
+  .auditEvent summary { grid-template-columns:minmax(0,1fr) auto 16px; gap:6px 8px; padding:12px 4px }
+  .auditPerson { grid-column:1 / -1; grid-row:2; font-size:12px; display:flex; gap:14px; flex-wrap:wrap }
+  .auditPerson small { margin:0 }
+  .auditEvent dl { grid-template-columns:minmax(0,1fr); gap:2px; margin:4px }
+  .auditEvent dd { margin-bottom:8px }
+  .auditTools .switch { width:100% }
+  .auditTools .switch button { padding:9px 4px; flex:1 }
+  .auditExport { justify-content:flex-start }
+  .auditNote { text-align:left }
+}

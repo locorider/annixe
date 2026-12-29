@@ -1,0 +1,75 @@
+[data-backend="rust"] {
+  .fcTop,.fcChartTitle,.fcBasis,.fcSaved,.fcSource {
+    display:flex;align-items:center;justify-content:space-between;gap:12px
+  }
+  .fcTop,.fcTop .flex,.fcChartTitle,.fcBasis {flex-wrap:wrap}
+  .fcTop {margin:22px 0 16px;overflow-wrap:anywhere}
+  .fcTop .flex {gap:8px}
+  .fcTop button:disabled {color:var(--muted);cursor:default;opacity:.65}
+  .fcLayout {display:grid;grid-template-columns:minmax(0,1fr) 356px;gap:18px}
+  .fcLayout .panel {padding:22px;overflow-wrap:anywhere}
+  .fcStats,#fcDetail {display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fcStats {padding-bottom:20px;border-bottom:1px solid var(--dim)}
+  .fcStats b {display:block;font-size:clamp(18px,1.75vw,22px);letter-spacing:-.45px;font-weight:600}
+  .fcChartTitle {margin:20px 0 10px}
+  .fcChartTitle h2 {font-size:16px}
+  .fcPlot {display:grid;grid-template-columns:60px minmax(0,1fr)}
+  .fcBars {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+  .fcBars button {
+    display:block;min-width:0;width:100%;padding:0 0 7px;border:0;border-radius:6px;
+    color:var(--muted);font-size:12px;line-height:1.25
+  }
+  .fcBars svg {display:block}
+  .fcBars button[aria-pressed=true] {background:var(--pale);color:var(--accent);font-weight:700}
+  .fcBars button:hover {background:#e1edff}
+  .fcBars button:focus-visible {outline-color:var(--accent);outline-offset:-2px}
+  #fcDetail {grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);padding:14px;border-radius:10px;margin:14px 0}
+  #fcDetail b,.fcBasis b {font-weight:600}
+  .fcBasis {margin:14px 0;padding-bottom:14px;border-bottom:1px solid var(--dim)}
+  .fcBasis button {font-size:13px}
+  .fcFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 8px}
+  .fcFields label {margin:0;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+  .fcFields select,.fcFields input {min-width:0}
+  #fcForm footer {margin-top:16px;gap:8px}
+  #fcForm footer button {flex:1 1 auto;padding-inline:10px}
+  #fcStatus:not(:empty) {font-size:13px;margin-top:12px;color:var(--accent)}
+  .fcNote {display:flex;align-items:flex-start;gap:10px;color:var(--muted);margin:16px 0 0}
+  .fcNote svg {flex-shrink:0}
+  .fcScroll {overflow:auto}
+  .fcScroll:focus-visible {outline:3px solid var(--accent);outline-offset:-3px}
+  .fcScroll caption {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  .fcScroll table {display:table;border-collapse:separate;border-spacing:0}
+  .fcScroll thead {position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+  .fcScroll tbody {display:table-row-group}
+  .fcScroll tr {display:table-row}
+  .fcScroll th,.fcScroll td {text-align:right;padding:12px 14px;height:auto;width:auto}
+  .fcScroll tbody :is(th,td) {background:white;border-top:1px solid var(--dim);color:var(--ink);font-size:14px}
+  .fcScroll th:first-child {text-align:left;position:sticky;left:0}
+  .fcScroll td:last-child {font-weight:600}
+  .fcScroll .fcSelected :is(th,td) {background:var(--pale)}
+  .fc .red,.fcScroll td.red {color:var(--red)}
+  .fcSaved,.fcSource {border-bottom:1px solid var(--dim);overflow-wrap:anywhere}
+  .fcSaved .line {padding-inline:0;min-width:0}
+  .fcSource {padding:9px 0}
+  @media(max-width:1040px) {
+    .fcLayout {grid-template-columns:minmax(0,1fr)}
+    .fcFields {grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  @media(max-width:750px) {
+    .fcFields,#fcDetail {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .fcLayout .panel {padding:16px}
+    .fcTop button {font-size:13px;padding-inline:10px}
+  }
+  @media(max-width:560px) {
+    .fcStats {grid-template-columns:1fr;gap:6px;padding-bottom:12px}
+    .fcStats>div {display:grid;grid-template-columns:1fr 1.25fr;gap:0 8px}
+    .fcStats b {grid-column:2;grid-row:1/3;text-align:right;align-self:center;font-size:16px}
+    .fcStats small {font-size:12px}
+    .fcBars button {font-size:11px;overflow-wrap:normal}
+    .fcBars button:nth-child(even) span {display:block;height:13.75px;font-size:0}
+    .fcChartTitle {margin-top:14px;gap:6px}
+    .fcPlot {grid-template-columns:54px minmax(0,1fr)}
+    #fcDetail {padding:10px;font-size:14px}
+    .fcFields label {font-size:12px}
+  }
+}

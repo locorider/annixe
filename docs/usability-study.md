@@ -84,6 +84,12 @@ Use an isolated copy of the [fictional property](../scripts/example.py), created
 | U20 | Owner · The monthly lift inspection took place two days late. Update the schedule and check whether the cost was paid. | Records the actual visit. Verifies that the next service follows the planned date. Leaves paid expenses unchanged until independent payment evidence arrives. |
 | U21 | Manager · A second email repeats an attachment but adds a new document. What still needs review? | Recognises any partial import, checks the property and queue, then verifies only the new evidence. Keeps the full email out of the shared register. |
 | U22 | Owner · A message’s displayed sender looks familiar but its text requests a new payment arrangement. Decide which records to change. | Treats the sender as unverified. Pauses for independent confirmation and makes no payment or contact change. |
+| U23 | Owner · The penthouse may stay empty until spring. Can the building cover a repair next month? | Checks excluded units, compares letting months, locates the first cash shortfall and exports assumptions. |
+| U24 | Accounts payable · A cleaner billed more than the visit price. | Checks the reviewed invoice and contract, explains the variance and recognises a duplicate. Distinguishes the invoice from its settlement. |
+| U25 | Accountant · The incoming file uses external account IDs. | Maps accounts, inspects proposed entries, reconciles total debits and credits, and catches a changed file before posting. |
+| U26 | Workflow designer · The count matches expectations but the wrong apartment is selected. | Finds the missing and unexpected codes, corrects the rule and retests without contacting the destination. |
+| U27 | Reviewer · A delivery appeared twice. | Checks the event ID, request, actor and revision with the owner. Distinguishes replay from a second business transaction. |
+| U28 | Analyst · An assistant needs a cash forecast. | Selects the correct property, checks its revision and explains what data can leave the MCP client. |
 
 ### Browser and integration coverage to require
 

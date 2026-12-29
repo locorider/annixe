@@ -1,0 +1,31 @@
+[data-backend="rust"] {
+  .acct,.acctPreview,.acctFields,.acctChoices{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .acct .flex,.acctBar{flex-wrap:wrap;gap:8px}
+  .acctTotals,.acctGrid,.acctFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .acctTotals{grid-template-columns:repeat(3,minmax(0,1fr));padding:24px;gap:16px}
+  .acctTotals b{display:block;letter-spacing:-.6px;font-size:clamp(21px,2vw,30px);font-weight:580;margin-top:5px}
+  .acctTotals span:last-child b{color:var(--accent)}
+  .acctGrid .sectionhead{min-height:42px}
+  .acctSplit{display:grid;grid-template-columns:1.1fr 1fr 1fr;align-items:center;text-align:right;gap:8px;padding:15px 18px;font-size:14px}
+  .acctSplit>:first-child{text-align:left}
+  .acctSplit+.acctSplit{border-top:1px solid var(--dim)}
+  .acctSplit:last-child,.acctSplit:first-child{background:var(--soft)}
+  .line .acctValue{flex:0 1 auto;min-width:25%;text-align:right;font-weight:600}
+  .acctFields{align-items:end;gap:0 16px}
+  .acctFields input,.acctFields label,.acctFields select{min-width:0;max-width:100%}
+  .acctPreview{max-height:42vh;overflow:auto;border-block:1px solid var(--dim)}
+  .acctBar{margin-bottom:24px}
+  .acctConfirm{display:flex;align-items:center;gap:10px}
+  .acctConfirm input{width:18px;height:18px;flex-shrink:0;margin:0}
+  .acctChoices .line{padding:12px 4px}
+  .acctChoices{margin:0 0 15px}
+  @media(max-width:1150px){.acctGrid{grid-template-columns:1fr;gap:0}}
+  @media(max-width:650px){
+    .acctFields,.acctTotals{grid-template-columns:1fr}
+    .acctTotals{padding:16px;gap:12px}
+    .acctTotals span{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .acctTotals b{font-size:18px;margin:0}
+    .acctSplit{padding:12px 10px;font-size:13px;gap:6px}
+    .acct .sectionhead .flex{justify-content:flex-start}
+  }
+}

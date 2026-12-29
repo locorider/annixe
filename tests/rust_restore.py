@@ -93,6 +93,9 @@ class Restore(unittest.TestCase):
             SELECT count(*) FROM hf.properties;
             SELECT count(*) FROM hf.document_access;
             SELECT count(*) FROM hf.audit;
+            SELECT count(*) FROM hf.events;
+            SELECT row_to_json(e) FROM hf.events e WHERE tenant=:'tenant' ORDER BY seq;
+            SELECT row_to_json(o) FROM hf.event_offsets o WHERE tenant=:'tenant';
             SELECT row_to_json(a) FROM hf.audit a WHERE tenant=:'tenant' ORDER BY event;
             SELECT property_id, encode(sha256(data),'hex') FROM hf.registers
             WHERE tenant=:'tenant' ORDER BY property_id;

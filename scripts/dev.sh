@@ -85,6 +85,12 @@ if [[ "$(psql -XAt -c "SELECT to_regclass('hf.members') IS NULL")" == t ]]; then
         -c "INSERT INTO hf.installation VALUES (1,decode('$digest','hex'))" \
         -c "INSERT INTO hf.members VALUES ('$owner','owner-a','owner')"
 fi
+if [[ "$(psql -XAt -c "SELECT count(*) FROM pg_roles WHERE rolname='annixe_publisher'")" == 0 ]]; then
+    createuser --no-login --no-superuser --no-createdb --no-createrole annixe_publisher
+fi
+if [[ "$(psql -XAt -c "SELECT to_regclass('hf.events') IS NULL")" == t ]]; then
+    psql -Xq -1 -v ON_ERROR_STOP=1 -f backend/migrations/002_events.sql
+fi
 log="$HF_FIXTURES/server.log"
 target/debug/housefile >"$log" 2>&1 &
 server=$!
@@ -103,12 +109,18 @@ fi
 curl --noproxy '*' --max-time 1 -fs "$HOUSEFILE_ORIGIN/readyz" >/dev/null
 if [[ "${1:-}" == check ]]; then
     python3 scripts/example.py
+    demo_id=$(psql -XAt -v ON_ERROR_STOP=1 -c "SELECT id FROM hf.properties WHERE tenant='$owner'")
+    python3 scripts/check_workflows.py "$demo_id" samples/workflow-tests.json --demo
     if [[ "${HOUSEFILE_BROWSER_TEST:-}" == 1 ]]; then
         psql -Xq -v ON_ERROR_STOP=1 -c "INSERT INTO hf.members VALUES ('$owner','ui-check','owner')"
-        psql -Xq -v ON_ERROR_STOP=1 -c "INSERT INTO hf.members VALUES ('$owner','flow-check','owner'),('$owner','svc-check','owner')"
+        psql -Xq -v ON_ERROR_STOP=1 -c "INSERT INTO hf.members VALUES ('$owner','flow-check','owner'),('$owner','svc-check','owner'),('$owner','fc-check','owner'),('$owner','acct-check','owner'),('$owner','mcp-check','owner'),('$owner','audit-check','owner')"
         node tests/workspace.cjs
         node tests/workflows.cjs
         node tests/services.cjs
+        node tests/forecast.cjs
+        node tests/accounting.cjs
+        node tests/mcp.mjs
+        node tests/audit.cjs
     fi
     python3 tests/rust_api.py
     python3 tests/rust_access.py
@@ -123,6 +135,10 @@ if [[ "${1:-}" == check ]]; then
     python3 tests/rust_services.py
     python3 tests/rust_mail.py
     python3 tests/rust_connectors.py
+    python3 tests/rust_forecast.py
+    python3 tests/rust_accounting.py
+    python3 tests/rust_audit.py
+    "${ANNIXE_EVENTS_PYTHON:-python3}" tests/rust_events.py
     python3 tests/rust_restore.py
 else
     if [[ "${1:-}" == demo ]]; then python3 scripts/example.py; fi

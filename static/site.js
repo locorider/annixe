@@ -14,7 +14,7 @@ function allowed(action) {
   if (!rust) return true;
   switch (action.split(':')[0]) {
     case 'tab':
-      if (action==='tab:Finance'||action==='tab:Workflows'||action==='tab:Services') return owns();
+      if (action==='tab:Accounting'||action==='tab:Forecast'||action==='tab:Finance'||action==='tab:Workflows'||action==='tab:Services') return owns();
       if (action==='tab:Maintenance'||action==='tab:Tenants') return edits();
       return action!=='tab:Building'||(p && !sharedFiles(p));
     case 'erase': case 'removeTenancy': return owns();
@@ -165,7 +165,7 @@ async function refresh(id = p?.id) {
     workspace.clear();
     if (p && !allowed('tab:'+tab)) tab=sharedFiles(p)?'Documents':'Handover';
     if (p && !sharedFiles(p)) {
-      const load={Building:buildingView.load,Services:servicesView.load,Workflows:workflowView.load,Finance:financeView.load,Maintenance:maintenanceView.load,Tenants:workspace.loadTenants}[tab];
+      const load={Building:buildingView.load,Forecast:forecastView.load,Accounting:accountingView.load,Services:servicesView.load,Workflows:workflowView.load,Finance:financeView.load,Maintenance:maintenanceView.load,Tenants:workspace.loadTenants}[tab];
       if (load) {
         shell.setAttribute('aria-busy','true');
         try { await load(); }
@@ -237,9 +237,10 @@ function render() {
   <main>${tab==='Portfolio'?portfolio():`
   <div class="strip"><div class="flex">${btn('property',p.name,'down','property')}${tag(p.city)}
   ${rust?tag(accessLabel(p),'blue'):p.sample?tag('Demo','sample'):''}</div>
-  ${rust&&tab==='Building'?buildingView.actions():rust&&tab==='Maintenance'?maintenanceView.actions():rust&&tab==='Services'?servicesView.actions():rust&&tab==='Workflows'?workflowView.actions():rust&&tab==='Finance'?'':rust&&tab==='Tenants'?workspace.tenantActions():edits() && !(rust && tab==='Search')?`<div class="flex">${btn('export','Export','export')}${rust&&tab==='Documents'?btn('mailOpen','Import email','file'):''}${btn('upload','Add documents','upload','primary')}</div>`:''}</div>
-  ${({Building:()=>buildingView.view(),Services:()=>servicesView.view(),Workflows:()=>workflowView.view(),Maintenance:()=>maintenanceView.view(),Finance:()=>financeView.view(),'Handover':rust?workspace.overview:handover,Tenants:()=>workspace.tenants(),Documents:documents,'Follow-ups':tasks,History:historyView,Report:reportView,Search:rust?workspace.ask:searchView})[tab]()}`}
-  <div class="bottom">${rust?'Use fictional records only':p?.sample?'Fictional records for testing':'Single-user prototype · Use test records only'}<span>Annixe · ${rust?'0.5':'0.1'}</span></div></main>`;
+  ${rust&&tab==='Building'?buildingView.actions():rust&&tab==='Maintenance'?maintenanceView.actions():rust&&tab==='Services'?servicesView.actions():rust&&tab==='Workflows'?workflowView.actions():rust&&['Finance','Forecast','Accounting'].includes(tab)?'':rust&&tab==='Tenants'?workspace.tenantActions():edits() && !(rust && tab==='Search')?`<div class="flex">${btn('export','Export','export')}${rust&&tab==='Documents'?btn('mailOpen','Import email','file'):''}${btn('upload','Add documents','upload','primary')}</div>`:''}</div>
+  ${rust&&['Finance','Forecast','Accounting'].includes(tab)?moneyNav():''}
+  ${({Building:()=>buildingView.view(),Forecast:()=>forecastView.view(),Accounting:()=>accountingView.view(),Services:()=>servicesView.view(),Workflows:()=>workflowView.view(),Maintenance:()=>maintenanceView.view(),Finance:()=>financeView.view(),'Handover':rust?workspace.overview:handover,Tenants:()=>workspace.tenants(),Documents:documents,'Follow-ups':tasks,History:historyView,Report:reportView,Search:rust?workspace.ask:searchView})[tab]()}`}
+  <div class="bottom">${rust?'Use fictional records only':p?.sample?'Fictional records for testing':'Single-user prototype · Use test records only'}<span>Annixe · ${rust?'0.6':'0.1'}</span></div></main>`;
   if (tab==='Search' && !results && !$('#answerArea')?.children.length) $('#query')?.focus({preventScroll:true});
 }
 
@@ -311,7 +312,7 @@ function tasks() {
     <h2 class="spaced">Closed</h2><section class="panel">${p.tasks.filter(t=>t.done).map(t=>`<button class="line" data-action="resolve:${t.id}">${icon('check')}<span><b>${esc(t.title)} · ${esc(t.assignee)}</b><small>${esc(t.note)}</small></span>${edits()?'Reopen':icon('chevron')}</button>`).join('')||empty('No closed follow-ups.')}</section>`;
 }
 function historyView() {
-  return `<h2 class="spaced">Review history</h2><p>${rust?'Up to 200 recent property changes in UTC.':'Local activity in UTC.'}${owns()?' Export the review record to retain a snapshot.':''}</p><section class="panel">${p.events.map(e=>`<div class="line">${icon('clock')}<span>${esc(e.detail)}<small>${esc(e.at)} UTC</small></span></div>`).join('')}</section>`;
+  return `<div class="sectionhead"><h2 class="spaced">Review history</h2>${rust&&owns()?btn('auditOpen','Audit trail','clock'):''}</div><p>${rust?'Up to 200 recent property changes in UTC.':'Local activity in UTC.'}${owns()?' Export the review record to retain a snapshot.':''}</p><section class="panel">${p.events.map(e=>`<div class="line">${icon('clock')}<span>${esc(e.detail)}<small>${esc(e.at)} UTC</small></span></div>`).join('')}</section>`;
 }
 function searchView() {
   const cfg=state.settings;
@@ -380,6 +381,9 @@ async function go(action) {
   if (!allowed(action)) return;
   const [key,x,y]=action.split(':');
   if(key==='close') return dialog.close();
+  if(rust && key.startsWith('fc')) return forecastView.act(key,x,y);
+  if(rust && key.startsWith('audit')) return auditView.act(key,x,y);
+  if(rust && key.startsWith('acct')) return accountingView.act(key,x,y);
   if(rust && key.startsWith('svc')) return servicesView.act(key,x,y);
   if(rust && key.startsWith('mail')) return mailView.act(key,x,y);
   if(rust && key.startsWith('wf')) return workflowView.act(key,x,y);
@@ -391,7 +395,7 @@ async function go(action) {
     if (rust && x==='Portfolio') return workspace.openPortfolio();
     if (rust && x==='Tenants') return workspace.openTenants();
     if (rust && x==='Maintenance') {dialog.close();return maintenanceView.open();}
-    if (rust && ['Finance','Building','Workflows','Services'].includes(x)) {
+    if (rust && ['Finance','Forecast','Accounting','Building','Workflows','Services'].includes(x)) {
       dialog.close();
       tab=x; query=''; results=undefined; filter='All';
       await refresh();
@@ -452,6 +456,8 @@ async function submit(f) {
   if (rust && f.dataset.type==='signin') return signIn();
   if (!allowed(f.dataset.type)) return;
   const [key,id]=f.dataset.type.split(':'), fd=new FormData(f), data=Object.fromEntries(fd);
+  if (rust && key.startsWith('fc')) return forecastView.submitForm(key,id,data,f);
+  if (rust && key.startsWith('acct')) return accountingView.submitForm(key,id,data,f);
   if (rust && key.startsWith('svc')) return servicesView.submitForm(key,id,data,f);
   if (rust && key.startsWith('mail')) return mailView.submitForm(key,id,data,f);
   if (rust && key==='wfEdit') return workflowView.act('wfPreview');

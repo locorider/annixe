@@ -210,12 +210,23 @@ fn router(app: App) -> Router {
             "/{pid}/services",
             get(api::services).post(api::save_service),
         )
+        .route("/{pid}/audit", get(api::audit))
         .route("/{pid}/mail", post(api::preview_mail))
         .route("/{pid}/workflows", get(api::workflows).post(api::workflow))
         .route("/{pid}/plan", get(api::plan).post(api::save_plan))
         .route(
             "/{pid}/maintenance",
             get(api::maintenance).post(api::manage_repair),
+        )
+        .route(
+            "/{pid}/forecast",
+            get(api::forecast).post(api::save_forecast),
+        )
+        .route(
+            "/{pid}/accounting",
+            get(api::accounting)
+                .post(api::save_accounting)
+                .layer(DefaultBodyLimit::max(2_100_000)),
         )
         .route("/{pid}/finance", get(api::finance).post(api::save_finance))
         .route(
@@ -368,6 +379,60 @@ fn router(app: App) -> Router {
                 (
                     [(header::CONTENT_TYPE, "text/css")],
                     Body::from(include_str!("../../static/workflows.css")),
+                )
+            }),
+        )
+        .route(
+            "/static/audit.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    Body::from(include_str!("../../static/audit.js")),
+                )
+            }),
+        )
+        .route(
+            "/static/audit.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css")],
+                    Body::from(include_str!("../../static/audit.css")),
+                )
+            }),
+        )
+        .route(
+            "/static/forecast.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    Body::from(include_str!("../../static/forecast.js")),
+                )
+            }),
+        )
+        .route(
+            "/static/forecast.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css")],
+                    Body::from(include_str!("../../static/forecast.css")),
+                )
+            }),
+        )
+        .route(
+            "/static/accounting.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    Body::from(include_str!("../../static/accounting.js")),
+                )
+            }),
+        )
+        .route(
+            "/static/accounting.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css")],
+                    Body::from(include_str!("../../static/accounting.css")),
                 )
             }),
         )

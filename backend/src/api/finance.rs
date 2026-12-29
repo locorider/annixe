@@ -240,6 +240,7 @@ fn apply(reg: &mut Register, input: FinanceInput, today: &str) -> Result<(i64, &
                 .iter_mut()
                 .find(|e| e.id == id && e.void_reason.is_none())
                 .ok_or(Error::Missing)?;
+            reg.accounting.open(&item.date)?;
             item.void_reason = Some(note(&reason)?);
             return Ok((id, "Voided ledger entry"));
         }
@@ -302,6 +303,7 @@ fn apply(reg: &mut Register, input: FinanceInput, today: &str) -> Result<(i64, &
             return Ok((id, "Removed renovation scenario"));
         }
     };
+    reg.accounting.open(&day)?;
     let unit = unit.trim().to_uppercase();
     // Payments inherit the original unit even after it leaves the inventory.
     if kind != Kind::Payment
@@ -354,6 +356,27 @@ impl Scenario {
 }
 
 impl Finance {
+    pub(super) fn postings(&self, today: &str) -> Vec<super::exchange::Posting> {
+        self.ledger
+            .iter()
+            .filter(|e| e.void_reason.is_none() && e.date.as_str() <= today)
+            .map(|e| {
+                let (debit, credit, label) = match e.kind {
+                    Kind::Charge => ("1100", "3200", "Rent charge"),
+                    Kind::Payment => ("1020", "1100", "Rent received"),
+                    Kind::Expense => ("6000", "1020", "Expense paid"),
+                };
+                super::exchange::Posting {
+                    date: e.date.clone(),
+                    reference: format!("ANX-{}", e.id),
+                    description: format!("{label} {}", e.unit).trim_end().into(),
+                    debit: debit.into(),
+                    credit: credit.into(),
+                    amount_cents: e.amount_cents,
+                }
+            })
+            .collect()
+    }
     pub(super) fn statement(&self, day: Date) -> Value {
         let today = day.to_string();
         let start = (day - Duration::days(364)).to_string();

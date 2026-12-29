@@ -18,6 +18,10 @@ pub async fn ready(pool: &PgPool, vault: &Vault) -> bool {
         AND NOT (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication)
         AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)
         AND NOT has_schema_privilege('hf','CREATE')
+        AND NOT has_table_privilege('hf.events','DELETE,TRUNCATE')
+        AND NOT has_any_column_privilege('hf.events','INSERT,UPDATE')
+        AND EXISTS (SELECT FROM pg_class WHERE oid='hf.events'::regclass AND relrowsecurity AND relforcerowsecurity AND relowner<>r.oid)
+        AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid='hf.audit'::regclass AND tgname='emit_event' AND tgenabled='O')
         AND NOT has_table_privilege('hf.audit','UPDATE,DELETE,TRUNCATE')
         AND NOT has_any_column_privilege('hf.audit','UPDATE')
         AND NOT has_table_privilege('hf.access_history','DELETE,TRUNCATE')
@@ -99,6 +103,10 @@ pub struct Register {
     pub plans: Vec<crate::api::PlanUnit>,
     #[serde(default)]
     pub finance: crate::api::Finance,
+    #[serde(default)]
+    pub accounting: crate::api::Accounting,
+    #[serde(default)]
+    pub forecasts: crate::api::Forecasts,
     #[serde(default)]
     pub maintenance: crate::api::Maintenance,
     #[serde(default)]
