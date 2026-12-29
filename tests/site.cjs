@@ -1,12 +1,16 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
 
 const base = new URL(process.env.SITE_URL || "http://127.0.0.1:18622/");
 if (!base.pathname.endsWith("/")) base.pathname += "/";
-const widths = [320, 360, 375, 390, 410, 411, 450, 535, 536, 600, 680, 760, 761, 768, 900, 960, 961, 1000, 1150, 1151, 1280, 1440, 1680];
-const allowed = new Set(["", "index.html", "mark.svg", "elevation.svg", "window.svg", "site.css", "demo.js"]
+const widths = [280, 300, 315, 316, 320, 360, 375, 390, 410, 411, 450, 535, 536,
+  600, 680, 760, 761, 768, 900, 960, 961, 1000, 1150, 1151, 1280, 1440, 1680, 1920, 2560, 3840];
+const orientations = [[320, 568], [375, 667], [390, 844], [768, 1024], [820, 1180], [1024, 1366]];
+const canonical = "https://annixe.pages.dev/";
+const locales = ["en", "de", "fr", "it"];
+const allowed = new Set(["", "index.html", "mark.svg", "elevation.svg", "window.svg", "site.css", "demo.js", "de/", "fr/", "it/"]
   .map(path => new URL(path, base).href));
 let axe;
 try {
@@ -33,7 +37,8 @@ async function checkLayout(page, width, mode) {
   const failures = await page.evaluate(() => {
     const errors = [];
     if (document.documentElement.scrollWidth > innerWidth + 1) errors.push("Page overflow");
-    for (const element of document.querySelectorAll("button,select,.apartment span,.apartment strong,.apartment b,.step,.unit-label")) {
+    const checks = "button,select,.apartment span,.apartment strong,.apartment b,.step,.unit-label,table,td,th,#projection,#net,#transfer,summary,.source,.assumptions label,.chart-key,.languages,.guide .primary,h1,h2";
+    for (const element of document.querySelectorAll(checks)) {
       const r = element.getBoundingClientRect();
       if (r.width === 0) continue;
       const tile = element.closest(".apartment");
@@ -49,10 +54,130 @@ async function checkLayout(page, width, mode) {
   assert.deepEqual(failures, [], width + " " + mode + " layout: " + JSON.stringify(failures));
 }
 
+async function checkForecast(page) {
+  const cost = page.getByLabel("Monthly costs (CHF)");
+  const loss = page.getByLabel("Rent loss (%)");
+  const start = page.getByLabel("D-01 lease starts");
+  const report = page.locator("#monthly");
+  const rows = page.locator("#months tr");
+  const net = async () => (await page.locator("#net").innerText()).replace(/[^0-9.-]/g, "");
+  assert.equal(await net(), "124468.20");
+  assert.equal(await start.inputValue(), "4");
+  assert.equal(await page.locator("#chart circle").count(), 12);
+  assert.equal(await rows.count(), 12);
+  await report.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  assert(await rows.first().isVisible());
+  assert.match(await rows.first().innerText(), /7['’]836.60/);
+  assert.match(await rows.nth(3).innerText(), /11['’]217.60/);
+  await cost.fill("0");
+  await loss.fill("0");
+  await start.selectOption("0");
+  assert.equal(await net(), "140040");
+  assert(await page.locator("#baseline-label").isHidden());
+  for (let i = 1; i <= 12; i++) {
+    await start.selectOption(String(i));
+    assert.equal(await net(), String(140040 + 3450 * (13 - i)));
+  }
+  await start.selectOption("1");
+  await loss.fill("5,25");
+  await cost.fill("3000.01");
+  assert.equal(await net(), "135914.28");
+  await loss.fill("100");
+  assert.equal(await net(), "-36000.12");
+  assert.match(await page.locator("#change").innerText(), /First shortfall/);
+  await cost.fill("0");
+  assert.equal(await net(), "0");
+  assert.doesNotMatch(await page.locator("#chart").innerHTML(), /NaN|Infinity/);
+  for (const [field, invalid] of [[cost,"-1"], [cost,"100000"], [cost,"1e3"], [loss,"100.01"], [loss,""], [loss,"1.999"]]) {
+    await field.fill(invalid);
+    assert.equal(await field.getAttribute("aria-invalid"), "true");
+    assert(await report.isHidden());
+    assert(await page.locator("#chart").isHidden());
+    assert.equal(await rows.count(), 0);
+    await field.fill("0");
+  }
+  await page.getByRole("button", { name: "Reset example" }).click();
+  assert.equal(await net(), "124468.20");
+  assert.equal(await rows.count(), 12);
+  assert(await page.locator("#chart").isVisible());
+  const transfer = page.getByLabel("Accounting software");
+  for (const [id, format] of [["sap", "Service Layer JSON"], ["bexio", "Manual entry JSON"],
+    ["cashctrl", "Form-encoded data"], ["custom", "PSIpenta, Abacus or proALPHA"], ["banana", "Transactions TXT"]]) {
+    await transfer.selectOption(id);
+    assert((await page.locator("#transfer").innerText()).includes(format));
+  }
+}
+
+async function menuAndLanguage(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menu = page.getByRole("button", { name: "Menu" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await menu.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.hash), "#building");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "menu");
+  assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  await menu.click();
+  await page.getByRole("link", { name: "Forecast", exact: true }).click();
+  assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  assert.equal(new URL(page.url()).hash, "#forecast");
+  for (const locale of ["de", "fr", "it"]) {
+    const link = page.locator(`nav.languages a[lang="${locale}"]`);
+    assert(await link.isVisible());
+    assert.equal(await link.getAttribute("href"), locale + "/");
+    assert.equal(await link.getAttribute("hreflang"), locale + "-CH");
+  }
+}
+
+function languageUrl(lang) {
+  return lang === "en" ? canonical : canonical + lang + "/";
+}
+
+async function checkLanguage(page, lang) {
+  assert.equal(await page.locator("html").getAttribute("lang"), lang + "-CH");
+  assert.equal(await page.locator("link[rel='canonical']").getAttribute("href"), languageUrl(lang));
+  assert.equal(await page.locator("meta[property='og:url']").getAttribute("content"), languageUrl(lang));
+  assert.equal(await page.locator("meta[property='og:title']").getAttribute("content"), await page.title());
+  const description = await page.locator("meta[name='description']").getAttribute("content");
+  assert(description && description.length >= 70 && description.length <= 185);
+  assert.equal(await page.locator("h1").count(), 1);
+  for (const code of locales) {
+    const alternate = page.locator(`link[rel=alternate][hreflang="${code}-CH"]`);
+    assert.equal(await alternate.getAttribute("href"), languageUrl(code));
+  }
+  assert.equal(await page.locator('link[hreflang="x-default"]').getAttribute("href"), canonical);
+}
+
+async function checkIndex(page) {
+  const read = async path => {
+    const response = await page.request.get(new URL(path, base).href, { maxRedirects: 0 });
+    assert.equal(response.status(), 200, path);
+    return response.text();
+  };
+  const robots = await read("robots.txt");
+  assert(robots.includes("Sitemap: " + canonical + "sitemap.xml"));
+  const entries = await page.evaluate(raw => {
+    const xml = new DOMParser().parseFromString(raw, "application/xml");
+    return Array.from(xml.getElementsByTagName("url"), url => ({
+      page: url.getElementsByTagName("loc")[0].textContent,
+      links: Object.fromEntries(Array.from(url.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link"),
+        link => [link.getAttribute("hreflang"), link.getAttribute("href")]))
+    }));
+  }, await read("sitemap.xml"));
+  assert.deepEqual(entries.map(item => item.page), locales.map(languageUrl));
+  for (const item of entries) {
+    assert.equal(item.links["x-default"], canonical);
+    for (const code of locales) assert.equal(item.links[code + "-CH"], languageUrl(code));
+  }
+}
+
 async function verify(browser) {
   const page = await browser.newPage({ viewport: { width: 1360, height: 900 },
     reducedMotion: "reduce", serviceWorkers: "block" });
-  page.setDefaultTimeout(5500);
+  page.setDefaultTimeout(7500);
+  page.setDefaultNavigationTimeout(25000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
@@ -73,8 +198,18 @@ async function verify(browser) {
   });
   const response = await page.goto(base.href, { waitUntil: "load" });
   assert.equal(response?.status(), 200);
+  // WebKit can start CSS background requests after the document load event.
+  await page.evaluate(async () => {
+    await Promise.all(["mark.svg", "elevation.svg", "window.svg"].map(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    }));
+  });
   loaded = true;
   assert.match(await page.title(), /Annixe/);
+  await checkLanguage(page, "en");
+  await checkIndex(page);
   const button = name => page.getByRole("button", { name, exact: true });
   const units = page.getByRole("group", { name: "Apartments" }).getByRole("button");
   assert.equal(await units.count(), 7);
@@ -84,11 +219,40 @@ async function verify(browser) {
     assert.equal(await page.locator(target).count(), 1);
   }
   const owner = /^([a-z0-9-]+)\.github\.io$/.exec(base.hostname)?.[1];
+  const project = owner ? `https://github.com/${owner}/annixe` :
+    await page.locator("head").evaluate(head => head.querySelector('meta[name="annixe-project"]')?.content);
+  if (project) assert.match(project, /^https:\/\/github\.com\/[a-z0-9-]+\/annixe$/i);
   for (const path of ["/blob/main/LICENSE", "/issues/new?template=commercial.yml"]) {
     const link = page.locator(`footer a[data-project="${path}"]`);
-    assert.equal(await link.getAttribute("href"), owner ? `https://github.com/${owner}/annixe${path}` : "#licensing");
+    assert.equal(await link.getAttribute("href"), project ? project + path : "#licensing");
   }
   await accessibility(page, "desktop");
+  await checkForecast(page);
+  await menuAndLanguage(page);
+  for (const [short, long] of orientations) {
+    await page.setViewportSize({ width: short, height: long });
+    await checkLayout(page, short, "portrait");
+    await page.setViewportSize({ width: long, height: short });
+    await checkLayout(page, long, "landscape");
+  }
+  for (const zoom of [2, 4]) {
+    const width = 1280 / zoom;
+    const enlarged = await browser.newPage({ viewport: { width, height: 960 / zoom },
+      deviceScaleFactor: zoom, reducedMotion: "reduce", serviceWorkers: "block" });
+    await enlarged.route("**/*", route => {
+      const request = route.request();
+      if (request.method() === "GET" && cache.has(request.url())) {
+        return route.fulfill({ response: cache.get(request.url()) });
+      }
+      errors.push("Unexpected zoom request " + request.url());
+      return route.abort();
+    });
+    await enlarged.goto(base.href);
+    await enlarged.locator("#monthly summary").click();
+    await checkLayout(enlarged, width, "zoom equivalent " + zoom * 100 + "%");
+    await enlarged.close();
+  }
+  await page.setViewportSize({ width: 1360, height: 900 });
   await page.getByRole("link", { name: "Trace the CHF 60 rent difference" }).click();
   assert.match(await page.locator("#comparison").innerText(), /Difference to verify/);
   await button("Payment").click();
@@ -178,17 +342,46 @@ async function verify(browser) {
   }
   await checkLayout(page, 320, "expanded answers");
   await accessibility(page, "narrow mobile results");
+  const titles = new Set([await page.title()]);
+  for (const lang of ["de", "fr", "it"]) {
+    loaded = false;
+    const guide = await page.goto(new URL(lang + "/", base).href);
+    loaded = true;
+    assert.equal(guide.status(), 200);
+    titles.add(await page.title());
+    await checkLanguage(page, lang);
+    assert.equal(await page.locator(".languages [aria-current='page']").getAttribute("lang"), lang);
+    assert.equal(await page.locator(".apartment").count(), 7);
+    assert.equal(await page.locator("main a.primary").evaluate(link => link.href), new URL("#building", base).href);
+    for (const locale of locales) {
+      const link = page.locator(`nav a[lang="${locale}"]`);
+      assert.equal(await link.evaluate(node => node.href), new URL(locale === "en" ? "" : locale + "/", base).href);
+    }
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: width > 760 ? 740 : 820 });
+      await checkLayout(page, width, lang + " guide");
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.locator(".languages a:visible").count(), locales.length);
+    await accessibility(page, lang + " guide");
+  }
+  assert.equal(titles.size, 4);
   assert.deepEqual(errors, []);
-  console.log("Public demo passed: 7 units, 4 filters, 3 views, " + widths.length +
-    " widths, 28 workflow combinations, empty results, validation, keyboard and network checks." +
-    (axe ? " Three axe scans passed." : " axe-core not installed, automated accessibility scans skipped."));
+  console.log(browser.browserType().name() + " public demo passed: 7 units, 4 filters, 3 views, " + widths.length +
+    " widths, portrait, landscape, 200% and 400% zoom equivalents, 28 workflow combinations, CHF forecast, " +
+    "5 transfer formats, empty results, validation, keyboard, network, metadata, sitemap and DE/FR/IT guides." +
+    (axe ? " Six axe scans passed." : " axe-core not installed, automated accessibility scans skipped."));
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.HOUSEFILE_CHROME_CHANNEL });
-  try {
-    await verify(browser);
-  } finally {
-    await browser.close();
+  const engines = { chromium, firefox, webkit };
+  for (const name of (process.env.SITE_BROWSERS || "chromium").split(",")) {
+    assert(Object.hasOwn(engines, name), "Unsupported browser");
+    const browser = await engines[name].launch(name === "chromium" ? { channel: process.env.HOUSEFILE_CHROME_CHANNEL } : {});
+    try {
+      await verify(browser);
+    } finally {
+      await browser.close();
+    }
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

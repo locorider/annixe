@@ -33,7 +33,8 @@ small { color: var(--muted); font-size: 13px }
 .wrap { width: min(90%, 1340px); margin: 0 auto }
 .skip { position: fixed; z-index: 5; transform: translateY(-150%); padding: 12px; background: white }
 .skip:focus { transform: translateY(0) }
-header { border-bottom: 1px solid var(--line) }
+header { position: relative; z-index: 2; border-bottom: 1px solid var(--line) }
+#menu { display: none }
 .bar, .foot, nav, .logo, .source, .flow-link, .building-head, .location, .legend, .legend button, .unit-label, .controls, .primary, .days, .section-head, .step > label {
   display: flex; align-items: center; gap: 10px;
 }
@@ -41,7 +42,7 @@ header { border-bottom: 1px solid var(--line) }
 .bar { height: 78px }
 .bar a, .logo, .flow-link { text-decoration: none }
 .logo { gap: 8px; color: var(--ink); font-size: 29px; font-weight: 700; letter-spacing: -.04em }
-nav { gap: clamp(22px, 3.1vw, 54px) }
+nav { gap: clamp(16px, 2.2vw, 42px) }
 nav a { color: var(--muted); font-size: 15px; font-weight: 570 }
 nav a:hover, .flow-link:hover { text-decoration: underline }
 .source { padding: 8px 16px; border: 1px solid #adc1e2; border-radius: 9px; color: var(--blue); font-size: 15px; font-weight: 610 }
@@ -141,7 +142,7 @@ nav a:hover, .flow-link:hover { text-decoration: underline }
 #detail dd { font-size: 16px; font-weight: 600; margin: 2px 0 0 }
 .flow-link { margin-top: 13px; font-size: 15px; font-weight: 620; width: fit-content }
 .flow-link:hover svg { translate: 3px 0 }
-.checks, .workflow, .about { padding: clamp(55px, 6vw, 100px) 0 }
+.checks, .workflow, .about, .forecast, .accounting { padding: clamp(50px, 5.2vw, 86px) 0 }
 .checks { display: grid; grid-template-columns: 42% 1fr; gap: 10%; align-items: center; border-bottom: 1px solid var(--line) }
 .checks p { margin: 20px 0; max-width: 44ch }
 #cases { width: fit-content; margin-bottom: 16px }
@@ -173,6 +174,40 @@ select { width: 100% }
 #results p { font-size: 16px; margin-top: 8px }
 #results pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 15px; background: #fff; border-radius: 8px; font-size: 14px }
 #results .primary { margin-top: 18px }
+.forecast { background: #f1f6ff; border-block: 1px solid var(--line) }
+.forecast-grid, .accounting { display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 50fr); gap: 8%; align-items: center }
+.forecast-grid > div:first-child p, .accounting > div:first-child p { margin-top: 17px; max-width: 42ch }
+.assumptions { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; margin-top: 23px; max-width: 480px }
+.lease-choice { grid-column: 1 / -1 }
+.assumptions label, .accounting label { font-size: 15px; font-weight: 600 }
+.assumptions input, .assumptions select, #accounting-tool { display: block; width: 100%; margin-top: 5px; font-size: 16px }
+.assumptions small { color: #973b16; font-weight: 550; line-height: 1.4 }
+.assumptions [aria-invalid="true"] { border-color: #a14a1d; background: #fff9f4 }
+.reset { font-weight: 600; color: var(--blue); font-size: 14px; min-height: 42px; margin-top: 5px }
+.reset:hover { text-decoration: underline }
+#projection { container-type: inline-size }
+#forecast-summary { display: grid; gap: 4px }
+#period { font-size: 15px; font-weight: 500 }
+#net { font-size: clamp(25px, 7cqw, 42px); line-height: 1.17; font-weight: 650; letter-spacing: -.035em }
+#change { color: var(--blue); font-size: 15px; font-weight: 540 }
+#chart { display: block; width: 100%; height: 230px; stroke: none; font: 500 12px "Avenir Next", Avenir, sans-serif; margin: 18px 0 9px }
+#chart text { fill: var(--muted) }
+.chart-key { display: flex; justify-content: center; gap: 6px 20px; flex-wrap: wrap; color: var(--muted); font-size: 13px; font-weight: 500 }
+.chart-key span::before { content: ""; display: inline-block; width: 24px; border-top: 3px solid var(--blue); vertical-align: middle; margin-right: 7px }
+#baseline-label::before { border-top: 2px dashed #526b8d }
+#monthly { margin-top: 30px; border: none; border-top: 1px solid #c4d6ef; padding: 19px 0 0 }
+#monthly summary { font-size: 16px; color: var(--blue); justify-content: flex-start; align-items: center }
+#monthly p { max-width: 75ch }
+#monthly table { margin-top: 22px; font-size: 15px; width: 100%; border-collapse: collapse; text-align: right }
+#monthly caption { font-weight: 600; text-align: left; margin-bottom: 12px }
+#monthly th, #monthly td { padding: 8px; border-bottom: 1px solid var(--line) }
+#monthly th:first-child { padding-left: 0; text-align: left }
+#monthly th:last-child, #monthly td:last-child { padding-right: 0 }
+#monthly tbody th { font-weight: 500 }
+#monthly tbody tr:hover { background: #e6efff }
+#transfer { margin-top: 18px }
+#transfer strong { font-weight: 620; font-size: 19px }
+#transfer p { font-size: 16px; margin: 3px 0 8px }
 .about { display: grid; grid-template-columns: 35% 1fr; gap: 13%; border-top: 1px solid var(--line) }
 .about p { margin-top: 18px }
 .about .flow-link { margin-top: 24px }
@@ -187,6 +222,8 @@ details p { font-size: 16px }
 footer { background: #f5f9ff; border-top: 1px solid var(--line) }
 .foot { color: var(--muted); font-size: 14px; padding: 35px 0; gap: 20px }
 .foot .logo { font-size: 24px }
+.languages { gap: 5px }
+.languages a { min-width: 38px; padding: 9px 6px; text-decoration: none; text-align: center }
 @media (max-width:1150px) {
   .wrap { width: 93% }
   .spread { grid-template-columns: 36% minmax(0,1fr); column-gap: 2% }
@@ -207,6 +244,11 @@ footer { background: #f5f9ff; border-top: 1px solid var(--line) }
 }
 @media (max-width:960px) {
   .wrap { width: 91% }
+  .bar { gap: 19px }
+  #menu { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 620; min-height: 42px; margin-left: auto }
+  #menu[aria-expanded="false"] + nav { display: none }
+  #sections { flex-direction: column; gap: 0; position: absolute; width: 100%; left: 0; top: 100%; border-bottom: 1px solid var(--line); background: white; padding: 0 5% 14px; box-shadow: 0 16px 20px #36598610; max-height: calc(100dvh - 82px); overflow-y: auto }
+  #sections a { width: 100%; padding: 12px 0; border-top: 1px solid var(--line); font-size: 16px }
   .checks { grid-template-columns: 44% 1fr; gap: 5% }
   #cases button { padding: 7px 8px; font-size: 13px }
   .spread { grid-template-columns: 1fr 1fr; grid-template-areas: "intro inspector" "drawing drawing" "sample sample"; grid-template-rows: auto; gap: 30px 4%; padding: 40px 0 }
@@ -221,8 +263,10 @@ footer { background: #f5f9ff; border-top: 1px solid var(--line) }
   .step + .step::before { width: 10% }
   .step + .step::after { right: calc(100% + 3px) }
   select { padding: 7px; font-size: 15px }
-  .foot { align-items: flex-start }
-  .foot div { max-width: 63% }
+  .forecast-grid, .accounting { gap: 5%; grid-template-columns: minmax(0, 44fr) minmax(0, 51fr) }
+  .assumptions label { font-size: 14px }
+  .foot { flex-wrap: wrap }
+  .foot div { flex: 1 1 250px }
 }
 @media (max-width:760px) {
   .wrap { width: min(90%,570px) }
@@ -232,7 +276,7 @@ footer { background: #f5f9ff; border-top: 1px solid var(--line) }
   .source { padding: 7px 10px; gap: 4px; font-size: 14px }
   nav { gap: 13px }
   nav a { font-size: 14px }
-  nav a:first-child, nav a[href="#checks"] { display: none }
+  .bar { gap: 16px }
   .spread { grid-template-columns: minmax(0,1fr); grid-template-areas: "intro" "drawing" "inspector" "sample"; row-gap: 25px; padding: 36px 0 }
   .intro { text-align: center }
   h1 { font-size: clamp(44px, 10.7vw, 60px) }
@@ -247,17 +291,25 @@ footer { background: #f5f9ff; border-top: 1px solid var(--line) }
   .sample { text-align: center; font-size: 12px }
   .section-head, .controls { flex-direction: column; align-items: flex-start; gap: 18px }
   .section-head p { max-width: none }
-  .steps, .about, .checks { grid-template-columns: minmax(0,1fr); gap: 30px }
+  .steps, .about, .checks, .forecast-grid, .accounting { grid-template-columns: minmax(0,1fr); gap: 30px }
+  .assumptions { max-width: none }
+  .forecast-grid { gap: 18px }
+  #monthly table { table-layout: fixed; font-size: 14px }
+  #monthly th, #monthly td { padding: 9px 3px; line-height: 1.32 }
   .step { padding: 18px }
   .step + .step::before { top: auto; right: 50%; bottom: 100%; height: 30px; width: 0; border-bottom: none; border-right: 1px dashed #9eb6db }
   .step + .step::after { top: auto; right: calc(50% - 4px); bottom: calc(100% + 4px); rotate: 135deg }
   .step > label, select, .days input { font-size: 16px }
   .controls .primary { width: 100%; justify-content: center }
   .about { gap: 42px }
-  .foot { flex-direction: column; gap: 14px }
-  .foot div { max-width: none }
+  .foot { gap: 14px }
+  .foot div { flex-basis: 100% }
 }
 @media (max-width:535px) {
+  #monthly table { font-size: 12px }
+  #monthly th:first-child { width: 17% }
+  #monthly th:last-child { width: 32% }
+  #monthly td { padding-inline: 2px; overflow-wrap: anywhere }
   .elevation { background-size: 108% 100%; aspect-ratio: 800/572.4; width: 110%; margin: 0 -5% }
   #units { width: 108%; left: -4% }
   .apartment { padding-left: 2.1cqw }
@@ -271,7 +323,6 @@ footer { background: #f5f9ff; border-top: 1px solid var(--line) }
   .legend button b { font-size: 12px }
 }
 @media (max-width:410px) {
-  nav a:last-child { display: none }
   .legend button { padding: 9px 5px }
   .legend button:not([value="all"]):before { width: .5em; height: .5em }
   #detail dd { font-size: 14px }
@@ -279,13 +330,63 @@ footer { background: #f5f9ff; border-top: 1px solid var(--line) }
   .intro p { font-size: 16px }
 }
 @media (max-width:360px) {
+  .bar { gap: 10px }
+  #menu { font-size: 14px }
+  .source { padding: 6px 8px }
+  .assumptions { grid-template-columns: minmax(0, 1fr); gap: 8px }
   #cases button { padding: 7px 5px; font-size: 12px }
   .legend button { font-size: 11px; gap: 3px }
   .segmented button { padding: 7px 10px }
   #detail dd { font-size: 13px }
   .inspector { padding: 15px }
 }
+@media (max-width:315px) {
+  .logo { font-size: 21px }
+  .logo img { width: 24px }
+  .source svg { display: none }
+  .segmented button { font-size: 12px; padding-inline: 6px }
+  .inspector { padding: 12px }
+  .unit-label { gap: 4px; font-size: 12px }
+  #detail dt { font-size: 12px }
+  #detail dd { font-size: 12px }
+  .step { padding: 12px }
+  .step select { font-size: 14px }
+  h1 { font-size: 39px }
+  h2 { font-size: 31px }
+  .legend button { padding-inline: 3px }
+  .languages a { min-width: 33px }
+  #monthly table { font-size: 11px }
+}
 @media (prefers-reduced-motion:no-preference) {
   html { scroll-behavior: smooth }
   .apartment, .flow-link svg { transition: translate .18s ease, opacity .2s ease, box-shadow .18s ease }
+}
+.languages [aria-current="page"] { background: var(--pale); border-radius: 8px; color: var(--blue); font-weight: 650 }
+.guide .spread { grid-template-columns: minmax(0, 40fr) minmax(0, 56fr); grid-template-areas: "intro drawing"; grid-template-rows: auto; align-items: center }
+.guide .intro h1 { font-size: clamp(42px, 4.3vw, 64px) }
+.guide .primary { width: fit-content; text-decoration: none; margin-top: 26px }
+.guide .drawing { width: 100%; margin: 0 }
+.guide .apartment { padding-inline: .85cqw }
+.guide figcaption { text-align: center; margin-top: 12px; color: var(--muted); font-size: 14px }
+.topics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 38px 7%; padding: clamp(50px, 6vw, 85px) 0 }
+.topics h2 { grid-column: 1 / -1 }
+.topics h3 { font-size: 22px; letter-spacing: -.02em; margin-bottom: 8px }
+.topics p { font-size: 17px }
+@media (max-width:960px) {
+  .guide .spread { grid-template-columns: minmax(0,1fr); grid-template-areas: "intro" "drawing" }
+  .guide .intro { text-align: center }
+  .guide .intro p { margin-inline: auto; max-width: 44ch }
+  .guide .primary { margin-inline: auto; text-align: left }
+}
+@media (max-width:760px) {
+  .topics { grid-template-columns: minmax(0,1fr); gap: 26px }
+  .guide .bar { gap: 5px }
+  .guide .languages { gap: 0 }
+  .guide .languages a { min-width: 32px }
+  .guide .primary { font-size: 15px; padding: 12px 14px }
+  .guide .intro h1 { font-size: clamp(32px, 9.5vw, 48px) }
+}
+@media (max-width:535px) {
+  .guide .apartment { padding-left: 2.1cqw }
+  .guide figcaption { font-size: 13px }
 }

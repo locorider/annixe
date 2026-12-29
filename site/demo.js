@@ -1,8 +1,11 @@
 "use strict";
 
 const owner = /^([a-z0-9-]+)\.github\.io$/.exec(location.hostname)?.[1];
+const configured = document.querySelector('meta[name="annixe-project"]')?.content || "";
+const project = owner ? `https://github.com/${owner}/annixe` :
+  /^https:\/\/github\.com\/[a-z0-9-]+\/annixe$/i.test(configured) ? configured : "";
 for (const link of document.querySelectorAll("[data-project]")) {
-  if (owner) link.href = `https://github.com/${owner}/annixe${link.dataset.project}`;
+  if (project) link.href = project + link.dataset.project;
   else if (link.hash === "#licensing") {
     link.addEventListener("click", () => { document.getElementById("licensing").open = true; });
   }
@@ -20,6 +23,24 @@ const units = [
 ];
 
 const get = id => document.getElementById(id);
+const menu = get("menu");
+const expanded = () => menu.getAttribute("aria-expanded") === "true";
+menu.addEventListener("click", event => {
+  menu.setAttribute("aria-expanded", String(!expanded()));
+  if (expanded() && event.detail === 0) get("sections").querySelector("a").focus();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && expanded()) {
+    menu.setAttribute("aria-expanded", "false");
+    menu.focus();
+  }
+});
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) menu.setAttribute("aria-expanded", "false");
+});
+document.addEventListener("focusin", event => {
+  if (event.target !== menu && !get("sections").contains(event.target)) menu.setAttribute("aria-expanded", "false");
+});
 const statusName = { rented: "Rented", vacant: "Vacant", unknown: "Unknown" };
 const chf = n => "CHF " + n.toLocaleString("de-CH");
 const resident = unit => unit.tenant || (unit.status === "vacant" ? "Vacant" : "Unconfirmed");
@@ -104,17 +125,17 @@ draw();
 
 const cases = {
   difference: {
-    description: "A-02’s rent adjustment lists CHF 60 more than the manager’s rent roll. Check the effective date before changing the rent.",
+    description: "A-02’s rent adjustment is CHF 60 above the rent roll. Check the effective date before changing the rent.",
     rows: [["Rent adjustment", 2020], ["Monthly rent on roll", 1960], ["Difference to verify", 60]],
     action: "Set up a rent check"
   },
   overdue: {
-    description: "A partial payment left CHF 260 unpaid on A-02’s recorded charge. That balance is separate from the CHF 60 difference in the paperwork.",
+    description: "A-02 still owes CHF 260 after a partial payment. The CHF 60 difference in the paperwork needs a separate check.",
     rows: [["Recorded charge", 1960], ["Payment received", 1700], ["Unpaid balance", 260]],
     action: "Set up a payment review"
   },
   cleaning: {
-    description: "The supplier’s email includes an invoice for stairwell cleaning. Compare it with the service contract and visit log before approving the extra cost.",
+    description: "The stairwell cleaning invoice exceeds the cost of two visits. Check the supplier’s email against the contract and visit log.",
     rows: [["Invoice attachment", 420], ["Two visits at CHF 180", 360], ["Extra cost to verify", 60]],
     action: "How service contracts work"
   }
@@ -250,3 +271,141 @@ form.addEventListener("submit", event => {
   preview(false);
 });
 resetPreview();
+
+const transfers = {
+  banana: ["Banana Accounting", "Transactions TXT", "Tab-separated rows with debit and credit accounts."],
+  sap: ["SAP Business One", "Service Layer JSON", "Review the two journal lines and account codes before passing the request to your API integration."],
+  bexio: ["bexio", "Manual entry JSON", "Check the account and currency IDs before passing the request to your API integration."],
+  cashctrl: ["CashCtrl", "Form-encoded data", "Review the journal request body before submitting it through the API."],
+  custom: ["Custom CSV staging", "PSIpenta, Abacus or proALPHA", "Map accounts and columns for your installation. Your ERP team must validate the staging file. No certified import is included."]
+};
+for (const [id, [name]] of Object.entries(transfers)) {
+  get("accounting-tool").add(new Option(name, id));
+}
+function transfer() {
+  const [, format, hint] = transfers[get("accounting-tool").value];
+  get("transfer").innerHTML = `<strong>${format}</strong><p>${hint}</p>
+    <small>Format preview only. No live sync or automatic posting.</small>`;
+}
+get("accounting-tool").addEventListener("change", transfer);
+transfer();
+
+const today = new Date();
+const dates = Array.from({ length: 12 }, (_, i) =>
+  new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + i + 1, 1)));
+const month = date => date.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const amount = cents => (cents / 100).toLocaleString("de-CH", {
+  minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2
+});
+const start = get("start-month");
+const currentRent = units.filter(u => u.status === "rented").reduce((sum, u) => sum + u.rent * 100, 0);
+const additionalRent = units.find(u => u.code === "D-01").rent * 100;
+dates.forEach((date, i) => start.add(new Option(month(date), String(i + 1))));
+let series = [];
+
+function readHundredths(id, max) {
+  const field = get(id);
+  const raw = field.value.trim().replace(",", ".");
+  const [whole, fraction = ""] = raw.split(".");
+  const n = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  const valid = /^\d+(\.\d{1,2})?$/.test(raw) && n <= max;
+  field.setAttribute("aria-invalid", String(!valid));
+  get(field.getAttribute("aria-describedby")).hidden = valid;
+  return valid ? n : null;
+}
+
+function drawCash() {
+  if (!series.length) return;
+  const chart = get("chart");
+  const width = chart.clientWidth;
+  if (width <= 0) return;
+  const vacant = series.map(row => row.vacant);
+  const closing = series.map(row => row.closing);
+  const values = [0, ...vacant, ...closing];
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const range = high - low || 10000;
+  const unit = 10 ** Math.floor(Math.log10(range / 4));
+  const tick = [1, 2, 2.5, 5, 10].find(n => 4 * n * unit >= range) * unit;
+  const bottom = Math.floor(low / tick) * tick;
+  const top = high === low ? bottom + 4 * tick : Math.ceil(high / tick) * tick;
+  const left = width < 400 ? 54 : 63;
+  const right = width - 14;
+  const step = (right - left) / 12;
+  const x = i => left + step * i;
+  const y = n => 14 + 186 * (top - n) / (top - bottom);
+  const path = data => data.map((n, i) => `L${x(i + 1)} ${y(n)}`).join(" ");
+  const origin = `M${x(0)} ${y(0)}`;
+  let grid = "";
+  for (let i = 0; i <= Math.round((top - bottom) / tick); i++) {
+    const n = bottom + i * tick;
+    const label = Math.abs(n) >= 100000 ? +(n / 100000).toFixed(2) + "k" : amount(Math.round(n));
+    grid += `<text x="${left - 9}" y="${y(n) + 4}" text-anchor="end">${label}</text>
+      <path d="M${left} ${y(n)}H${right}" stroke="${n === 0 ? "#7391b6" : "#d5e1f2"}"/>`;
+  }
+  const dateTicks = width < 360 ? [1, 6, 12] : width < 550 ? [1, 4, 8, 12] : [1, 3, 6, 9, 12];
+  const labels = dateTicks.map(i =>
+    `<text x="${x(i)}" y="222" text-anchor="middle">${month(dates[i-1]).split(" ")[0]}</text>`).join("");
+  const points = closing.map((n,i) => `<circle cx="${x(i+1)}" cy="${y(n)}" r="3.4"/>`).join("");
+  chart.setAttribute("viewBox", `0 0 ${width} 230`);
+  chart.innerHTML = `
+    <defs><linearGradient id="tint" x2="0" y2="1">
+      <stop stop-color="#739ff2" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#739ff2" stop-opacity=".03"/>
+    </linearGradient></defs>
+    ${grid}${labels}
+    <path d="${origin} ${path(closing)}L${right} ${y(0)}Z" fill="url(#tint)"/>
+    ${closing[11] !== vacant[11] ?
+      `<path d="${origin} ${path(vacant)}" stroke="#526b8d" stroke-width="2" stroke-dasharray="5 5"/>` : ""}
+    <path d="${origin} ${path(closing)}" stroke="#1e53c6" stroke-width="2.6"/>
+    <g fill="white" stroke="#1e53c6" stroke-width="2">${points}</g>`;
+}
+
+function forecast() {
+  const costs = readHundredths("costs", 9999999);
+  const loss = readHundredths("loss", 10000);
+  const fill = Number(start.value);
+  const invalid = costs === null || loss === null;
+  get("graph").hidden = get("monthly").hidden = invalid;
+  get("period").textContent = `12-month net cash flow · ${month(dates[0])} – ${month(dates[11])}`;
+  series = [];
+  if (invalid) {
+    get("net").textContent = "—";
+    get("change").textContent = "Check the highlighted amounts to update the forecast.";
+    get("months").replaceChildren();
+    return;
+  }
+  const collected = gross => gross - Math.floor((gross * loss + 5000) / 10000);
+  const base = collected(currentRent) - costs;
+  let closing = 0;
+  series = dates.map((date, i) => {
+    const rent = collected(currentRent + (fill && i + 1 >= fill ? additionalRent : 0));
+    const net = rent - costs;
+    closing += net;
+    return { date, rent, net, closing, vacant: base * (i + 1) };
+  });
+  const difference = closing - base * 12;
+  const warning = series.find(row => row.closing < 0);
+  get("net").textContent = "CHF " + amount(closing);
+  get("scenario-label").textContent = fill ? "With new lease" : "D-01 stays vacant";
+  get("baseline-label").hidden = !difference;
+  const change = difference ? `CHF ${amount(difference)} more than if D-01 stays vacant.` :
+    fill ? "Rent loss offsets all new rent." : "D-01 stays vacant for all 12 months.";
+  get("change").textContent = change + (warning ? ` First shortfall in ${month(warning.date)}.` : "");
+  get("months").innerHTML = series.map(row => `<tr><th scope="row">${month(row.date)}</th>
+    <td>${amount(row.rent)}</td><td>${amount(row.net)}</td><td>${amount(row.closing)}</td></tr>`).join("");
+  drawCash();
+}
+
+function defaults() {
+  start.value = "4";
+  get("costs").value = get("costs").defaultValue;
+  get("loss").value = get("loss").defaultValue;
+  forecast();
+}
+get("reset-forecast").addEventListener("click", defaults);
+start.addEventListener("change", forecast);
+get("costs").addEventListener("input", forecast);
+get("loss").addEventListener("input", forecast);
+new ResizeObserver(drawCash).observe(get("chart"));
+defaults();

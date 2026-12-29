@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CH">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore an apartment building, trace a rent discrepancy to the underlying records and test a workflow in Annixe’s interactive property management demo.">
+  <meta name="description" content="Interactive Swiss property management demo. Explore a Zürich building, compare leases with payments, forecast CHF cash flow and test follow-ups.">
+  <!-- annixe-head -->
   <meta name="theme-color" content="#ffffff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Annixe · Interactive property management</title>
+  <title>Swiss property management and cash flow forecasts · Annixe</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <script defer src="demo.js"></script>
@@ -25,10 +26,15 @@
   <header>
     <div class="wrap bar">
       <a class="logo" href="#top"><img src="mark.svg" width="36" height="36" alt="">Annixe</a>
-      <nav aria-label="Explore Annixe">
+      <button type="button" id="menu" aria-expanded="false" aria-controls="sections">Menu
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav id="sections" aria-label="Explore Annixe">
         <a href="#building">Building</a>
         <a href="#checks">Record checks</a>
         <a href="#workflow">Workflows</a>
+        <a href="#forecast">Forecast</a>
+        <a href="#accounting">Accounting</a>
         <a href="#about">About</a>
       </nav>
       <a href="https://github.com/search?q=annixe+property&amp;type=repositories" data-project="" class="source">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -39,7 +45,7 @@
       <div class="wrap spread">
         <div class="intro">
           <h1 id="title">Your building,<br><span>floor by floor.</span></h1>
-          <p>Select a unit to see who rents it. Trace a rent difference back to the lease or the ledger.</p>
+          <p>Select an apartment to see who rents it. Check a rent difference against the lease and ledger.</p>
         </div>
         <div class="drawing">
           <div class="building-head">
@@ -64,14 +70,14 @@
           <div id="detail" role="status" aria-atomic="true"></div>
           <a class="flow-link" id="try-workflow" href="#workflow"><span>Try a workflow</span> <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
-        <small class="sample">Interactive demo · Fictional property and tenants</small>
+        <small class="sample">Interactive demo · Fictional Zürich property</small>
         <noscript>Enable JavaScript to explore the sample apartments and preview workflows.</noscript>
       </div>
     </section>
     <section class="wrap checks" id="checks" aria-labelledby="check-title">
       <div>
         <h2 id="check-title">Trace the difference.</h2>
-        <p id="explanation"></p>
+        <p id="explanation">A-02’s rent adjustment is CHF 60 above the rent roll. Check the effective date before changing the rent.</p>
         <a class="flow-link" id="next-check" href="#workflow"><span></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <div>
@@ -86,7 +92,7 @@
     <section class="wrap workflow" id="workflow" aria-labelledby="flow-title">
       <div class="section-head">
         <h2 id="flow-title">Build a workflow.</h2>
-        <p>Choose which units need attention and what to do next. Preview the results before you run it.</p>
+        <p>Find units that need attention. Preview a follow-up, an AI request or a message to another system.</p>
       </div>
       <form id="rules">
         <div class="steps">
@@ -127,46 +133,107 @@
           </div>
         </div>
         <div class="controls">
-          <small>Simulation only. The demo saves nothing and contacts no external systems.</small>
+          <small>Simulation only. Nothing is saved or sent.</small>
           <button class="primary" type="submit">Preview workflow <svg aria-hidden="true"><use href="#arrow"/></svg></button>
         </div>
       </form>
       <div id="results" tabindex="-1" hidden></div>
     </section>
+    <section class="forecast" id="forecast" aria-labelledby="forecast-title">
+      <div class="wrap">
+        <div class="forecast-grid">
+          <div>
+            <h2 id="forecast-title">Forecast cash flow.</h2>
+            <p>The five occupied units total CHF 11’670 in monthly rent. What if D-01 rents for CHF 3’450?</p>
+            <div class="assumptions">
+              <label class="lease-choice">D-01 lease starts
+                <select id="start-month"><option value="0">Stays vacant</option></select>
+              </label>
+              <label>Monthly costs (CHF)
+                <input id="costs" value="3600" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cost-error">
+                <small id="cost-error" hidden>Enter CHF 0 to 99’999.99 with up to two decimals.</small>
+              </label>
+              <label>Rent loss (%)
+                <input id="loss" value="2" type="text" inputmode="decimal" autocomplete="off" aria-describedby="loss-error">
+                <small id="loss-error" hidden>Enter 0 to 100 with up to two decimals.</small>
+              </label>
+            </div>
+            <button type="button" class="reset" id="reset-forecast">Reset example</button>
+          </div>
+          <div id="projection">
+            <div id="forecast-summary" aria-live="polite" aria-atomic="true">
+              <small id="period"></small>
+              <strong id="net"></strong>
+              <span id="change"></span>
+            </div>
+            <div id="graph">
+              <svg id="chart" role="img" aria-label="Cumulative cash flow in CHF" aria-describedby="forecast-summary"></svg>
+              <div class="chart-key" aria-hidden="true">
+                <span id="scenario-label">With new lease</span><span id="baseline-label">D-01 stays vacant</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details id="monthly">
+          <summary>Monthly figures and assumptions</summary>
+          <p>Start with zero cash. Keep today’s rented units at the same rent, including after a handover. Exclude C-01 until occupancy is confirmed. Deduct the loss percentage from each month’s rent, then subtract costs. The demo excludes one-time expenses.</p>
+          <table>
+            <caption>Projected monthly amounts in CHF</caption>
+            <thead><tr><th scope="col">Month</th><th scope="col">Rent after loss</th><th scope="col">Net flow</th><th scope="col">Closing cash</th></tr></thead>
+            <tbody id="months"></tbody>
+          </table>
+        </details>
+      </div>
+    </section>
+    <section class="wrap accounting" id="accounting" aria-labelledby="accounting-title">
+      <div>
+        <h2 id="accounting-title">Transfer journal entries.</h2>
+        <p>Prepare CHF entries for your accounting team. Check the file and account mappings before posting in your own system.</p>
+      </div>
+      <div>
+        <label for="accounting-tool">Accounting software</label>
+        <select id="accounting-tool"></select>
+        <div id="transfer" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </section>
     <section class="wrap about" id="about" aria-labelledby="about-title">
       <div>
         <h2 id="about-title">About Annixe.</h2>
-        <p>Annixe is a property management project for owners and managers. Run the full application locally with sample records.</p>
+        <p>Annixe brings Swiss rental records, maintenance and finances together. Run the full app locally with sample data.</p>
         <a href="https://github.com/search?q=annixe+property&amp;type=repositories" data-project="#readme" class="flow-link">Find the project on GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
       </div>
       <div class="questions">
         <details>
           <summary>What can I check in the building plan?</summary>
-          <p>Use the rent view to compare monthly amounts. A vacant unit shows the asking rent. Unknown occupancy means the rent roll lists a unit but the current household still needs confirmation.</p>
+          <p>Compare rents and lease dates by floor. Vacant units show the asking rent. Unknown occupancy means the household needs confirmation.</p>
         </details>
         <details>
           <summary>How do residents report repairs?</summary>
-          <p>In the local app, an owner can grant a household temporary access to a resident portal. Residents can describe a repair, add a photo and follow updates. The owner reviews contractor quotes separately.</p>
+          <p>Owners grant temporary portal access. Residents can add a photo and follow the repair. Contractor quotes stay private.</p>
         </details>
         <details>
           <summary>How does Annixe check the rent?</summary>
-          <p>Compare the lease and any rent adjustment with the manager’s rent roll. The ledger tracks payments separately. In the example, A-02 has a CHF 60 discrepancy in the paperwork and a CHF 260 unpaid balance.</p>
+          <p>Compare the lease and adjustments with the rent roll. The ledger tracks actual payments separately.</p>
         </details>
         <details id="services">
           <summary>How do I keep track of service contracts?</summary>
-          <p>The local app lets owners link a contract document to a supplier, record completed visits and see upcoming service and renewal dates. For cleaning services, compare the invoice with the agreed cost per visit.</p>
+          <p>Link each contract to a supplier, record visits and track renewals. For cleaning services, compare the invoice with the agreed cost per visit.</p>
         </details>
         <details>
           <summary>Can I bring in documents from email?</summary>
-          <p>Export a message as an .eml file and preview it locally. Choose which attachments belong in the building’s records. Email intake works with individual files, so it needs no access to your mailbox.</p>
+          <p>Preview an exported .eml message locally. Choose the attachments to file with the building. Your mailbox stays disconnected.</p>
+        </details>
+        <details>
+          <summary>How can teams review activity?</summary>
+          <p>Test a workflow against the units you expect before running it. For audit monitoring, an optional publisher relays redacted events from PostgreSQL to Kafka. Consumers may receive duplicates.</p>
         </details>
         <details id="licensing">
           <summary>What does the license allow?</summary>
-          <p>The Annixe license allows noncommercial use. For commercial use, open a commercial licensing request in the official GitHub repository. Keep private details out of public issues. Wait for written permission before using Annixe commercially.</p>
+          <p>Noncommercial use is permitted. Request a separate written license on GitHub before commercial use. Keep private details out of public issues.</p>
         </details>
         <details id="connections">
           <summary>Can a workflow connect to AI or other systems?</summary>
-          <p>The full app supports configured AI providers and webhooks. The public demo uses fixed examples for drafts and shows what a system would receive. It makes no calls to a model or to another service.</p>
+          <p>Connect workflows to AI providers and webhooks in the full app. A local, read-only MCP server lets compatible assistants query property records. This demo sends nothing.</p>
         </details>
       </div>
     </section>
@@ -174,6 +241,11 @@
   <footer>
     <div class="wrap foot">
       <a class="logo" href="#top"><img src="mark.svg" width="29" height="29" alt="">Annixe</a>
+      <nav aria-label="Languages" class="languages">
+        <a href="de/" lang="de" hreflang="de-CH" aria-label="Deutsch">DE</a>
+        <a href="fr/" lang="fr" hreflang="fr-CH" aria-label="Français">FR</a>
+        <a href="it/" lang="it" hreflang="it-CH" aria-label="Italiano">IT</a>
+      </nav>
       <div><a href="#licensing" data-project="/blob/main/LICENSE">Noncommercial use only</a>. Commercial use requires a <a href="#licensing" data-project="/issues/new?template=commercial.yml">separate written license</a>.</div>
     </div>
   </footer>

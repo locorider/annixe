@@ -4,21 +4,25 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import tempfile
 import threading
 
 FILES = {"index.html", "demo.js", "site.css", "elevation.svg", "window.svg", "mark.svg"}
+ROOT = Path(__file__).resolve().parents[1]
+publish_pages = runpy.run_path(str(ROOT / "scripts" / "swiss.py"))["publish_pages"]
 
 
 def build(destination):
     destination.mkdir()
     for name in sorted(FILES):
-        source = Path("site") / name
+        source = ROOT / "site" / name
         if not source.is_file() or source.is_symlink():
             raise ValueError(name)
         shutil.copyfile(source, destination / name)
+    publish_pages(destination, os.environ.get("GITHUB_REPOSITORY", ""))
 
 
 if __name__ == "__main__":

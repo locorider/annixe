@@ -2,9 +2,9 @@ name: Annixe Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/check-site.py', 'tests/site.cjs', 'package*.json', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/check-site.py', 'scripts/swiss.py', 'tests/site.cjs', 'package*.json', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['site/**', 'scripts/check-site.py', 'tests/site.cjs', 'package*.json', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/check-site.py', 'scripts/swiss.py', 'tests/site.cjs', 'package*.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
