@@ -1,0 +1,30 @@
+[package]
+name = "housefile"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+aws-lc-rs = "1"
+axum = { version = "0.8", features = ["multipart"] }
+csv = "1"
+hex = "0.4"
+jsonwebtoken = { version = "10", features = ["aws_lc_rs"] }
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = [
+    "runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "uuid", "time"
+] }
+time = { version = "0.3", features = ["macros", "formatting", "parsing"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json"] }
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4", "serde"] }
+zeroize = "1"

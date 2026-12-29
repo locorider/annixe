@@ -1,0 +1,147 @@
+[data-backend="rust"] {
+  .bar {gap:clamp(20px,2.6vw,39px)}
+  nav {gap:clamp(14px,1.6vw,25px)}
+  .moreMenu {gap:3px;flex-direction:row-reverse}
+  .moreMenu svg {width:13px}
+  .planHead,.planTools,.planLegend,.planLinks,.planDetailTop,.planState,.planChip,.planNotice,.personCard {display:flex;align-items:center}
+  .planHead,.planDetailTop,.planTools {justify-content:space-between;gap:14px}
+  .planHead {border-top:1px solid var(--dim);padding:21px 0 19px}
+  .planHead h1 {font-size:35px;letter-spacing:-1.22px}
+  .planHead p {margin:5px 0 0;font-size:14px}
+  .planTotal {text-align:right;min-width:135px}
+  .planTotal b {font-size:25px;letter-spacing:-.8px;font-weight:620}
+  .planBody {display:grid;grid-template-columns:minmax(0,2.2fr) minmax(315px,1fr);gap:22px;align-items:start}
+  .planPanel {overflow:hidden;background:#fff;border:1px solid #d6e1f2;border-radius:16px}
+  .planTools {padding:13px 19px;flex-wrap:wrap}
+  .planTools .lookup {width:185px}
+  .planTools .switch {background:var(--soft)}
+  .planTools .switch button {font-size:14px;padding:7px 13px}
+  .planTools button.chosen {color:var(--accent);font-weight:600}
+  .elevation {background-color:#ecf3ff;background-image:linear-gradient(#b6ccec44 1px,transparent 1px),linear-gradient(90deg,#b6ccec44 1px,transparent 1px);background-size:21px 21px;border-block:1px solid #dce6f5;overflow:auto;max-height:76vh;scrollbar-color:#93accf #eaf1fa;scrollbar-width:thin}
+  .planSvg {display:block;width:100%;height:auto;margin:auto}
+  .planSvg.expanded {width:auto;max-width:none;min-width:100%}
+  .planHome {cursor:pointer;outline:none}
+  .planCorner {display:none}
+  .planHome:hover .apartment,.planHome:focus-visible .apartment {stroke:#3269c9;stroke-width:2.3}
+  .planHome.selected .apartment {stroke:#1e53c6;stroke-width:2.8}
+  .planHome.selected .planCorner {display:block}
+  .planHome:focus-visible .apartment {stroke-dasharray:5 3;stroke-width:4}
+  .planHome:hover {opacity:1}
+  .planLegend {padding:11px 13px;justify-content:center;gap:5px;flex-wrap:wrap}
+  .planChip,.planState {white-space:nowrap;gap:7px;font-size:13px;font-weight:510}
+  .planChip {border:1px solid transparent;padding:7px 11px;color:var(--muted)}
+  .planChip b {font-weight:620;color:var(--ink)}
+  .planChip[aria-pressed="true"] {background:var(--pale);color:var(--accent)}
+  .planChip[aria-pressed="true"] b {color:inherit}
+  .planChip i,.planState i {width:9px;height:9px;flex-shrink:0;display:inline-block;border-radius:50%;background:#7c90a9}
+  .rented i {background:#2863c8}
+  .vacant i {background:#c67b20}
+  .planState {justify-self:start;font-size:12px;padding:4px 9px;background:#eaf0f7;color:#516477;border-radius:6px;font-weight:600}
+  .planState i {width:7px;height:7px}
+  .planState.rented {background:#eaf2ff;color:#2056ae}
+  .planState.vacant {background:#fff1d9;color:#925019}
+  #unitInfo {min-width:0}
+  .planDetail {padding:20px}
+  .planDetailTop {margin-bottom:18px}
+  .planDetailTop h2 {font-size:24px;letter-spacing:-.8px;margin-top:2px}
+  .personCard {background:#f1f6ff;padding:13px;gap:11px;text-align:left;justify-content:start;border:0;border-radius:11px;width:100%}
+  .personCard>svg {margin-left:auto;color:#6e88ad}
+  .personCard small {font-size:12px;margin-bottom:3px}
+  .personCard b {display:block;overflow-wrap:anywhere;font-size:16px;letter-spacing:-.25px;font-weight:600}
+  .monogram {width:40px;height:40px;flex-shrink:0;display:grid;place-items:center;border-radius:100%;background:#dce8fd;font-weight:620;color:#2553a1;font-size:14px}
+  .planNote {font-size:14px;border-radius:10px;padding:13px;background:var(--soft)}
+  .planDetail dl {font-size:14px;margin:10px 0 14px}
+  .planDetail dl>div {display:flex;align-items:baseline;justify-content:space-between;padding:11px 0;gap:8px}
+  .planDetail dl>div+div {border-top:1px solid #edf0f5}
+  .planDetail dt {color:var(--muted)}
+  .planDetail dd {text-align:right;font-weight:560;margin:0}
+  .planDetail dl>div:first-child dd {font-size:16px;font-weight:620}
+  .planNotice {width:100%;text-align:left;padding:12px;gap:10px;font-size:13px;margin:10px 0;color:#375985;background:#edf4ff;border:0;border-radius:9px}
+  .planNotice svg {flex-shrink:0}
+  .planNotice b {display:block;font-weight:600;overflow-wrap:anywhere}
+  .planNotice.mismatch {background:#fff1e6;color:#8c4420;font-weight:500;line-height:1.55}
+  .planNotice.mismatch>svg:last-child {margin-left:auto}
+  .planNotice.mismatch:hover {background:#ffe6d2}
+  .planLinks {flex-wrap:wrap;gap:9px;margin-top:17px}
+  .planLinks button {flex:auto;font-size:13px;padding:10px 8px}
+  .planLinks button.plain {padding-bottom:0}
+  .planBlank {display:grid;place-items:center;text-align:center;padding:45px 8%;background:#edf4ff;border-radius:12px}
+  .planBlank>svg {width:35px;height:35px;color:#4d74af;margin-bottom:17px}
+  .planBlank p {max-width:360px}
+  .planRow {display:grid;grid-template-columns:.8fr .9fr 1.6fr 1fr 1fr 1.2fr 1fr 18px;text-align:left;
+    width:100%;border-width:0;border-radius:0;align-items:center;gap:12px;font-size:14px;font-weight:500;padding:17px 21px;overflow-wrap:anywhere}
+  .planRow+.planRow {border-top:1px solid #e5ebf4}
+  .planRow.headings {font-size:12px;color:var(--muted);padding-block:12px}
+  .planRow b {font-weight:625}
+  .planRow svg {color:#7991ac}
+  .planRow small {font-size:12px}
+  .arrangeUnits {max-height:48vh;overflow:auto;margin:15px 0;border-block:1px solid var(--dim)}
+  .arrangeUnits>div {display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:14px;padding:6px 4px;align-items:center;overflow-wrap:anywhere}
+  .arrangeUnits>div:first-child {position:sticky;top:0;background:white;color:var(--muted);font-size:13px}
+  .arrangeUnits input {margin:0;min-width:0}
+  .planFormNote {margin-top:8px}
+  @media(min-width:1061px) and (max-width:1210px) {
+    .bar {padding-inline:3%;gap:21px}
+    nav {gap:15px}
+    nav button {font-size:13px}
+    .tools {gap:14px}
+    .tools .searchButton {padding-inline:9px}
+  }
+  @media(max-width:1060px) {
+    .bar {gap:0}
+    nav {gap:clamp(12px,2.8vw,26px)}
+    .planBody {gap:14px}
+    .planTools {padding:12px}
+    .planDetail {padding:16px}
+    .planTools .lookup {width:150px}
+    .planTools .switch button {font-size:13px;padding:7px 10px}
+  }
+  @media(max-width:949px) {
+    .planBody {grid-template-columns:minmax(0,1fr)}
+    .planDetail dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+    .planRow {gap:7px;font-size:13px;padding:14px 12px}
+    .planState {padding:4px 6px}
+  }
+  @media(max-width:760px) {
+    .planRow {grid-template-columns:1fr 1fr 16px;gap:5px 10px;padding:14px 17px}
+    .planRow.headings,.planRow span:nth-child(5),.planRow span:nth-child(7) {display:none}
+    .planRow span:nth-child(2) {grid-column:1;grid-row:3;color:var(--muted);font-size:12px}
+    .planRow span:nth-child(2):before {content:'Floor · '}
+    .planRow span:nth-child(3) {grid-row:2;grid-column:1}
+    .planRow .planState {grid-row:1;grid-column:2}
+    .planRow svg {grid-column:3;grid-row:1/4}
+    .planDetail dl {display:block}
+    nav button {font-size:13px}
+  }
+  @media(max-width:680px) {
+    .planHead {padding:15px 0}
+    .planHead h1 {font-size:26px}
+    .planHead p,.planTotal small {font-size:11px}
+    .planTotal b {font-size:19px}
+    .planTotal {min-width:108px}
+    .planTools {padding:12px;gap:11px}
+    .planLegend {gap:2px;padding:9px 5px;justify-content:space-evenly}
+    .planChip {gap:4px;font-size:12px;padding:7px 4px}
+    .planChip i {width:7px;height:7px}
+    .planTools .lookup {width:100%}
+    #planModes {width:100%}
+    #planModes .switch button {flex:1;white-space:nowrap;padding:7px 0}
+    .planBody {gap:14px}
+    .planDetail {padding:18px}
+    .planTools input {font-size:16px}
+    .buildingPlan>.sectionhead small {font-size:11px}
+    .bar nav {justify-content:space-between;gap:10px}
+  }
+  @media(max-width:375px) {
+    .planChip {font-size:11px;gap:3px}
+    .planHead h1 {font-size:23px}
+    .planHead {gap:8px}
+    .planHead p {font-size:10px}
+    .planTotal b {font-size:17px}
+  }
+  @media print {
+    .buildingPlan {display:none}
+  }
+}
+[data-backend="rust"] #modeNote:not(:empty) {padding:0 15px 12px;font-size:12px;text-align:center}
+[data-backend="rust"] .planLinks .plain {padding-top:5px}

@@ -1,0 +1,38 @@
+[data-backend="rust"] {
+  .intelBar {
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    background:#eaf1fc;border:1px solid #d5e2f5;border-radius:var(--round);padding:16px 20px;margin-bottom:18px;
+  }
+  .intelBar .flex,.intelLinks {display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}
+  .intelBar .plain {flex-direction:row-reverse;gap:4px}
+  .intelBar small {margin-top:3px}
+  .intelSummary>div {display:grid;grid-template-columns:160px 1fr;gap:12px;padding:15px 19px;font-size:14px}
+  .intelSummary>div+div {border-top:1px solid var(--dim)}
+  .intelSummary b,.intelSummary span {min-width:0;overflow-wrap:anywhere}
+  .intelSummary button,.intelSides button {max-width:100%;text-align:left;overflow-wrap:anywhere}
+  .intelSummary button {padding:0}
+  .intelSummary small,.intelLinks {margin-top:4px}
+  .intelResult {padding:16px 20px;background:var(--pale);border-radius:var(--round)}
+  .intelResult p {margin:5px 0;color:var(--ink)}
+  .intelSides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:18px}
+  .intelSides .sectionhead {min-height:28px;margin:16px 0 8px}
+  .intelAmount {font-size:23px;font-weight:600;letter-spacing:-.5px}
+  .intelText {margin-top:8px;border-radius:10px;overflow:hidden}
+  .intelLine {background:var(--soft);padding:10px 13px;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+  .intelLine+.intelLine {border-top:1px solid var(--dim)}
+  .intelLine.changed {background:#fff3df}
+  .intelLine small {font-size:12px;margin-top:3px}
+  .intelLine button {font-size:12px;padding:3px 0}
+  .intelOption {display:flex;gap:10px;align-items:center;border:1px solid var(--dim);border-radius:8px;padding:10px;overflow-wrap:anywhere}
+  .intelOption input {width:auto;min-height:0;margin:0;accent-color:var(--accent)}
+  @media(max-width:680px) {
+    .intelSides {grid-template-columns:minmax(0,1fr);gap:8px}
+    .intelSummary>div {grid-template-columns:minmax(0,1fr);gap:4px;padding:13px}
+    .intelBar {padding:14px}
+    .intelBar .flex {gap:6px 12px}
+  }
+  @media print {
+    .intelSummary>div {padding:7px 10px;font-size:10pt;break-inside:avoid}
+    .intelSummary button {color:var(--ink);font-size:9pt}
+  }
+}

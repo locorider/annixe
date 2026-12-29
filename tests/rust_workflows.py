@@ -1,0 +1,94 @@
+"""Run against the isolated database started by scripts/dev.sh test."""
+
+import copy
+import importlib.util
+from pathlib import Path
+import unittest
+
+import rust_access
+from rust_building import UNIT
+
+spec = importlib.util.spec_from_file_location("runner", Path(__file__).resolve().parents[1] / "scripts/daily.py")
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+TASK = dict(type="task", title="Review the unit", assignee="Operations", due=7)
+BRIEF = dict(type="brief")
+RECIPE = dict(name="Occupancy review", rule="unknown", scope="all", daily=False, days=0, steps=[TASK, BRIEF])
+
+
+class Workflows(unittest.TestCase):
+    def setUp(self):
+        self.case = rust_access.Access()
+        self.case.setUpClass()
+        self.case.setUp()
+        self.owner = self.case.owner
+        self.path = f"{self.owner.pid}/workflows"
+
+    def index(self):
+        return self.owner.api(self.path)
+
+    def preview(self, recipe=RECIPE):
+        return self.owner.api(self.path, dict(op="preview", recipe=recipe),version=self.owner.version)
+
+    def run_once(self, recipe=RECIPE):
+        review = self.preview(recipe)
+        self.assertEqual(review["run"]["created"],len(review["tasks"]))
+        return self.owner.change("workflows", dict(op="run", recipe=recipe, ticket=review["ticket"]))["run"]
+
+    def test_confirmed_vacancy_is_separate(self):
+        self.owner.change("plan", {"units":[dict(UNIT, vacant_since=self.index()["today"])]})
+        item = dict(RECIPE, rule="vacancy")
+        preview = self.preview(item)
+        self.assertEqual(preview["run"]["units"],["P-01"])
+        self.assertEqual(len(self.preview()["run"]["units"]),6)
+        self.assertIsNone(preview["payload"])
+        self.assertEqual(self.index()["runs"],[])
+        self.assertEqual(self.owner.prop["tasks"],[])
+        self.assertEqual(self.run_once(item)["created"],1)
+        self.assertEqual(self.owner.prop["tasks"][0]["unit"],"P-01")
+        again = self.run_once(item)
+        self.assertEqual((again["created"],again["skipped"]),(0,1))
+        self.assertEqual(len(self.owner.prop["tasks"]),1)
+
+    def test_empty_and_missing(self):
+        self.assertEqual(self.run_once(dict(RECIPE,rule="lease_end",days=60))["status"],"empty")
+        self.assertEqual(len(self.preview(dict(RECIPE,rule="missing"))["run"]["units"]),6)
+        self.assertEqual(self.owner.prop["tasks"],[])
+        self.assertEqual(self.index()["runs"][0]["created"],0)
+
+    def test_daily_runner_and_delete(self):
+        item = dict(RECIPE,daily=True)
+        ident = self.owner.change("workflows",dict(op="save",recipe=item))["id"]
+        for _ in range(2):
+            runner.check(str(self.owner.pid),self.owner.server[1],self.owner.token)
+        self.owner.refresh()
+        self.assertEqual(len(self.owner.prop["tasks"]),6)
+        self.assertEqual(len(self.index()["runs"]),1)
+        self.owner.change("workflows",dict(op="daily",id=ident),status=400)
+        self.owner.change("workflows",dict(op="remove",id=ident))
+        self.assertEqual(len(self.index()["runs"]),1)
+        self.assertFalse(self.index()["saved"])
+
+    def test_role_and_conflicts(self):
+        for actor in ("read","review","limited"):
+            client = self.case.client(actor)
+            client.api(self.path,status=403)
+            client.api(self.path,dict(op="save",recipe=RECIPE),version=self.owner.version,status=403)
+        ticket = self.preview()["ticket"]
+        item = copy.deepcopy(RECIPE)
+        item["steps"][0]["title"]="Changed"
+        self.owner.change("workflows",dict(op="run",ticket=ticket,recipe=item),status=409)
+        self.owner.change("workflows",dict(op="save",recipe=RECIPE))
+        self.owner.change("workflows",dict(op="run",ticket=ticket,recipe=RECIPE),status=409)
+        self.assertEqual(self.owner.prop["tasks"],[])
+
+    def test_invalid_recipes(self):
+        for patch in [dict(steps=[]),dict(steps=[BRIEF,BRIEF]),dict(rule="unrecognised"),
+                      dict(steps=[dict(TASK,due=366)]),dict(scope="any"),
+                      dict(daily=True,steps=[{"type":"webhook","connector":"desk"}])]:
+            self.owner.change("workflows", dict(op="save",recipe=dict(RECIPE,**patch)),status=400)
+        self.assertFalse(self.index()["saved"])
+
+
+if __name__ == "__main__":
+    unittest.main()

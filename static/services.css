@@ -1,0 +1,70 @@
+[data-backend="rust"] {
+  .svc h1 {font-size:32px;letter-spacing:-1px}
+  .svcHeading,.svcButtons {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+  .svcHeading {justify-content:space-between}
+  .svcHeading p {font-size:14px;margin:7px 0 0}
+  .svcSearch {min-width:0;position:relative;width:256px;margin:0}
+  .svcSearch svg {position:absolute;left:12px;top:12px;color:var(--muted)}
+  .svcSearch input {padding-left:37px;margin:0;font-size:14px;font-weight:400;min-height:41px}
+  .svc .switch button {min-height:34px}
+  .svc .switch span {color:var(--muted)}
+  .svc .chosen span {color:var(--accent)}
+  .svc .line {padding-block:17px}
+  .svc .line b {font-size:15px}
+  .svc .line .svcCalendar,.svc .line .svcMonogram {
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    color:var(--accent);background:var(--pale);border-radius:10px;flex:0 0 48px;height:52px
+  }
+  .svc .line .svcMonogram {height:40px;flex-basis:40px;border-radius:50%;font-weight:600;font-size:13px}
+  .svc .line .svcCalendar small {font-size:11px;font-weight:600;color:inherit;text-transform:uppercase;margin:0}
+  .svcCalendar strong {font-size:19px;line-height:1.2}
+  .svc .line .svcPast {color:var(--red);background:#ffefea}
+  .svc .line .svcAlerts {display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
+  .svc .line .svcAlerts:empty {display:none}
+  .svc .line .svcAmount {text-align:right;font-weight:600;flex:0 0 auto}
+  .svc .svcAmount small {font-weight:400}
+  .svcThrough {padding:14px 18px;display:block;background:var(--pale);color:var(--accent)}
+  .svcStats,.svcFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .svcStats {background:var(--soft);border-radius:10px;padding:16px;margin:12px 0}
+  .svcStats b {display:block;margin-top:3px;font-size:15px}
+  .svcFields label {margin:0;min-width:0}
+  .svcFields input,.svcFields select {width:100%;min-width:0}
+  .svcDetail,.svcDetail button {overflow-wrap:anywhere}
+  .svcDetail .plain {max-width:100%;text-align:left}
+  .svcDetail .svcButtons {margin:16px 0;gap:8px}
+  .svcButtons button {flex:1 1 auto;font-size:13px;padding-inline:10px}
+  .svcVisit {border-top:1px solid var(--dim);padding:13px 0;font-size:14px}
+  .svcVisit p {margin:4px 0 0;white-space:pre-line}
+  .svcLink {display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;
+    padding:10px 14px;font-size:14px;text-decoration:none;border-radius:8px;font-weight:550;line-height:1.3}
+  .svcLink:focus-visible {outline:3px solid #80a6fa;outline-offset:2px}
+  @media(max-width:975px) {
+    .svc .line {gap:10px;padding:14px}
+    .svc .svcRow {display:grid;grid-template-columns:48px minmax(0,1fr) auto 18px}
+    .svcRow .svcCalendar {grid-column:1;grid-row:1}
+    .svcRow>svg {grid-column:4;grid-row:1}
+    .svc .line .svcAlerts {grid-column:2/-1;flex-direction:row;flex-wrap:wrap}
+  }
+  @media(max-width:640px) {
+    .svc h1 {font-size:28px}
+    .svcSearch,.svc .switch {width:100%}
+    .svc .switch {flex-wrap:wrap}
+    .svc .switch button {flex:1 1 auto;padding-inline:6px}
+    .svc .line small {line-height:1.4}
+    .svc .line .svcAmount {font-size:13px}
+  }
+  @media(max-width:480px) {
+    .svc .line {gap:9px;padding:13px}
+    .svc .svcRow {grid-template-columns:44px minmax(0,1fr) 15px}
+    .svcRow>svg {grid-column:3}
+    .svc .line .svcAmount {text-align:left;grid-column:2/-1}
+    .svc .svcAmount small {display:inline;margin-left:6px}
+    .svc .switch button {font-size:12px;padding-inline:3px;gap:4px}
+    .svcFields {grid-template-columns:minmax(0,1fr)}
+    .svcActions {gap:7px}
+    .svcActions button {padding-inline:7px}
+  }
+  @media print {
+    .svc {display:none}
+  }
+}

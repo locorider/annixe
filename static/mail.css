@@ -1,0 +1,22 @@
+[data-backend="rust"] {
+  .mailReview {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;overflow-wrap:anywhere}
+  .mailReview section {min-width:0}
+  .mailReview h3 {margin:0 0 14px;font-size:19px}
+  .mailReview dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:14px}
+  .mailReview dt,.mailProgress {color:var(--muted)}
+  .mailReview dd {margin:0}
+  .mailReview pre {white-space:pre-wrap;overflow:auto;max-height:34vh;overflow-wrap:anywhere;
+    padding:16px;background:var(--soft);border-radius:12px;font:inherit;font-size:14px;line-height:1.55}
+  .mailReview .mailChoice {display:flex;align-items:flex-start;gap:12px;padding:12px;margin:0 0 8px;
+    border:1px solid var(--dim);border-radius:10px;font-weight:550;cursor:pointer}
+  .mailChoice:has(:checked) {border-color:var(--accent);background:var(--pale)}
+  .mailChoice input[type=checkbox] {width:18px;height:18px;min-height:18px;flex:none;accent-color:var(--accent);margin:1px 0}
+  .mailChoice small {display:block;margin-top:5px;font-size:12px}
+  [data-type=mailImport] .primary:disabled {opacity:.55;cursor:default}
+  .mailProgress {font-size:14px}
+  .mailProgress:empty {display:none}
+  @media (max-width:680px) {
+    .mailReview {grid-template-columns:minmax(0,1fr);gap:16px}
+    .mailReview pre {max-height:24vh}
+  }
+}

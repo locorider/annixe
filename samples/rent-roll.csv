@@ -1,0 +1,7 @@
+unit,monthly_net_chf,deposit_required,adjustment_required
+A-01,2100,yes,no
+A-02,1960,yes,yes
+B-01,2420,yes,no
+B-02,2350,no,no
+C-01,2680,yes,no
+C-02,2840,yes,yes
