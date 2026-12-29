@@ -1,0 +1,26 @@
+name: Product change or defect
+description: Track a change with a reproducible acceptance check.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public issue. Use fictional examples. Keep customer records, personal details, service credentials and internal addresses private.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: User and expected outcome
+      description: Who needs this change and what should they be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: How to verify
+      description: Describe a reproducible example and the expected result. Include failure cases and access restrictions where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Dependencies and limits
+      description: Link related issues and identify any rollout checks that need separate evidence.
