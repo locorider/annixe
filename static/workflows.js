@@ -2,6 +2,7 @@
 
 const workflowView = (() => {
   let data, recipe, id, review, selected, template;
+  const testCases=new Map();
   const rules = {
     lease_end:'Lease ending', vacancy:'Confirmed vacancy', unknown:'Unconfirmed occupancy',
     overdue:'Overdue rent', repair:'Open repair', mismatch:'Rent discrepancy', missing:'Missing documents'
@@ -31,7 +32,7 @@ const workflowView = (() => {
   const tasks = k=>({type:'task',title:examples[k][1],assignee:examples[k][2],due:7});
   const preset = k=>({name:examples[k][0],rule:k,scope:'all',days:k==='lease_end'?60:0,daily:false,steps:[tasks(k),{type:'brief'}]});
   const post = body=>api(p.id+'/workflows',body);
-  const clear = ()=>{data=recipe=id=review=selected=template=undefined;};
+  const clear = ()=>{data=recipe=id=review=selected=template=undefined;testCases.clear();};
   const destinations = type=>data.connectors.filter(c=>c.kind===type);
   const destination = s=>destinations(s.type).find(c=>c.id===s.connector);
   const remoteStep = ()=>recipe.steps.some(s=>s.connector);
@@ -91,7 +92,7 @@ const workflowView = (() => {
     const saved=Object.fromEntries(data.saved.map(s=>['s'+s.id,s.recipe.name]));
     return `<div class="wfHead"><h1>Workflows</h1>
       <div class="flex">${id?btn('wfDelete','Delete','','quiet'):''}${btn('wfSave',id?'Save changes':'Save workflow')}
-      ${btn('wfPreview','Preview','play','primary')}</div></div>
+      ${btn('wfTest','Test workflow')}${btn('wfPreview','Preview','play','primary')}</div></div>
       <div class="wfWorkspace">
         <section class="panel wfBoard" aria-label="Workflow steps">
           <div class="wfSource"><label>Workflow<select name="source">
@@ -133,6 +134,79 @@ const workflowView = (() => {
   }
   const matched = r=>`<div class="wfUnits">${r.units.map(u=>tag(u,'blue')).join('')}</div>`;
   const output = value=>`<pre class="wfResult">${esc(value)}</pre>`;
+  const unchanged=()=>id && JSON.stringify(data.saved.find(item=>item.id===id)?.recipe)===JSON.stringify(recipe);
+  function testCase(){
+    review=undefined;
+    const saved=testCases.get(template)||{};
+    const count=(name,label)=>field(name,label,saved[name]??'','type="number" min="0" max="200" step="1" placeholder="Any count"');
+    modal('Test workflow',`<div class="wfTest">
+      <section id="wfInputs" aria-label="Expected results">
+        <h2>${esc(recipe.name)}</h2>
+        <small>${unchanged()?'Saved workflow':'Draft'} · ${rules[recipe.rule]} · ${scopes[recipe.scope]}</small>
+        <label>Expected units<textarea name="units" rows="2" placeholder="A-01, A-02"
+          maxlength="14000" aria-describedby="wfUnitHint">${esc(saved.units||'')}</textarea></label>
+        <small id="wfUnitHint">Enter the exact unit codes, separated by commas or line breaks. Leave blank to expect no matches.</small>
+        <div class="wfCounts">${count('created','New follow-ups')}${count('skipped','Already open')}</div>
+        ${field('as_of','Test date · UTC',saved.as_of||'','type="date" min="0002-01-01" max="9998-12-31"')}
+        <small>Blank uses today. Dates affect tenancy, rent and deadlines. Other checks use current records.</small>
+        <footer>${btn('close','Back to editor')}${btn('wfCheck','Run test','play','primary')}</footer>
+      </section>
+      <section id="wfOutcome" aria-label="Test results">
+        <h2>What to check</h2>
+        <p>Compare your expectations with the units and steps this workflow would select.</p>
+        <ol>${recipe.steps.map(s=>`<li>${steps[s.type][0]}</li>`).join('')}</ol>
+        <small>Tests record a pass or fail in the audit log. They create no follow-ups and send nothing. The editor remembers the last test inputs until you leave the page.</small>
+      </section></div>`,true);
+  }
+  function testResult(res){
+    const r=res.run;
+    const comparison=(label,actual,expected)=>`<div class="wfComparison">
+      <span>${label}</span><b>${actual}</b><small>${expected==null?'Any count':'Expected '+expected}</small></div>`;
+    const difference=(label,units)=>units.length?`<p class="red">${label} · ${esc(units.join(', '))}</p>`:'';
+    return `<h2 tabindex="-1" class="${res.passed?'wfPass':'red'}">${res.passed?'Test passed':'Test failed'}</h2>
+      <small>${date(res.as_of)} · No changes or deliveries</small>
+      <div class="wfCompare">
+        ${comparison('Matched units',r.units.length,res.expected_units.length)}
+        ${comparison('New follow-ups',r.created,res.expected_created)}
+        ${comparison('Already open',r.skipped,res.expected_skipped)}
+      </div>
+      ${difference('Missing',res.missing)}${difference('Unexpected',res.unexpected)}
+      ${matched(r)}
+      ${!r.units.length?'<p>No steps would run.</p>':r.recipe.steps.map((s,i)=>`<div class="wfTestStep">
+        <b>${i+1}. ${steps[s.type][0]}</b>
+        ${s.type==='task'?`<small>${esc(s.title)} · ${esc(s.assignee)}</small>
+          ${res.tasks.length?`<small>Due ${date(res.tasks[0].due)} · ${esc(res.tasks.map(t=>t.unit).join(', '))}</small>`:'<small>All matching follow-ups are already open.</small>'}`:
+          s.type==='brief'?output(r.brief):`<small>${esc(r.destination.label)} · Payload preview</small>${output(JSON.stringify(res.payload,null,2))}`}
+        </div>`).join('')}`;
+  }
+  async function check(){
+    const inputs=Array.from(document.querySelectorAll('#wfInputs input, #wfInputs textarea'));
+    if(!inputs.length || !inputs.every(input=>input.reportValidity()))return;
+    const values=Object.fromEntries(inputs.map(input=>[input.name,input.value]));
+    testCases.set(template,values);
+    const command={op:'test',...(unchanged()?{id}:{recipe}),
+      expected_units:values.units.split(/[,\n]/).map(s=>s.trim()).filter(Boolean)};
+    if(values.as_of)command.as_of=values.as_of;
+    for(const key of ['created','skipped']){
+      if(values[key]!=='')command['expected_'+key]=Number(values[key]);
+    }
+    const panel=$('#wfOutcome');
+    panel.textContent='Testing the workflow…';
+    try {
+      const result=await post(command);
+      if(!panel.isConnected || inputs.some(input=>input.value!==values[input.name]))return;
+      panel.innerHTML=testResult(result);
+      panel.querySelector('h2').focus();
+    }catch(err){
+      panel.textContent='Check the test inputs and try again.';
+      throw err;
+    }
+  }
+  document.addEventListener('input',event=>{
+    if(event.target.closest('#wfInputs')){
+      $('#wfOutcome').textContent='Inputs changed. Run the test to compare the results.';
+    }
+  });
   function record(r) {
     const check=['pending','uncertain'].includes(r.status);
     modal(labels[r.status],`<p><b>${esc(r.recipe.name)}</b> · ${r.at} UTC</p>
@@ -179,6 +253,7 @@ const workflowView = (() => {
     if(key==='wfRecord')return record(data.runs.find(r=>r.id===Number(x)));
     if(key==='wfNew') {
       choose('lease_end');
+      testCases.delete(template);
       recipe.name=''; recipe.steps=[{type:'brief'}];
       return update('.wfConfig [name=name]',true);
     }
@@ -216,11 +291,15 @@ const workflowView = (() => {
       return record(run);
     }
     if(!$('.wfConfig').reportValidity())return;
+    if(key==='wfTest')return testCase();
+    if(key==='wfCheck')return check();
     if(key==='wfPreview')return preview();
     if(key==='wfSave') {
+      const latest=testCases.get(template);
       const result=await post({op:'save',id,recipe});
       await refresh();
       choose('s'+result.id);
+      if(latest)testCases.set(template,latest);
       update('[data-action="wfPreview"]');
       notify('Workflow saved');
     }

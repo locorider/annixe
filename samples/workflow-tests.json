@@ -1,0 +1,52 @@
+[
+  {
+    "recipe": {
+      "name": "Check the next vacancy",
+      "daily": false,
+      "rule": "vacancy",
+      "days": 0,
+      "scope": "all",
+      "steps": [
+        {"type": "task", "title": "Schedule a viewing", "assignee": "Letting team", "due": 3},
+        {"type": "brief"}
+      ]
+    },
+    "expected_units": ["D-01"],
+    "expected_created": 1,
+    "expected_skipped": 0
+  },
+  {
+    "recipe": {
+      "name": "Exclude rented units from vacancies",
+      "daily": false,
+      "rule": "vacancy",
+      "days": 0,
+      "scope": "rented",
+      "steps": [{"type": "brief"}]
+    },
+    "expected_units": [],
+    "expected_created": 0
+  },
+  {
+    "recipe": {
+      "name": "Review unconfirmed occupancy",
+      "daily": false,
+      "rule": "unknown",
+      "days": 0,
+      "scope": "all",
+      "steps": [{"type": "brief"}]
+    },
+    "expected_units": ["C-01"]
+  },
+  {
+    "recipe": {
+      "name": "Review unpaid rent",
+      "daily": false,
+      "rule": "overdue",
+      "days": 0,
+      "scope": "rented",
+      "steps": [{"type": "brief"}]
+    },
+    "expected_units": ["A-02"]
+  }
+]

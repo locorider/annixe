@@ -48,6 +48,21 @@ async function exercise(browser) {
   }
   await page.setViewportSize({width:1360,height:1010});
   await choose('scope','vacant');
+  const expectUnits=dialog.locator('[name=units]');
+  const outcome=dialog.locator('#wfOutcome');
+  const test=async (passed=true)=>{
+    const response=page.waitForResponse(r=>r.url().endsWith('/workflows')&&r.request().method()==='POST');
+    await click('Run test',dialog);
+    await outcome.getByText(passed?'Test passed':'Test failed',{exact:true}).waitFor();
+    const body=await (await response).json();
+    assert.equal(body.passed,passed);
+    assert.ok(!('ticket' in body));
+    assert.equal(await dialog.locator('[data-action=wfRun]').count(),0);
+    return body;
+  };
+  await click('Test workflow');
+  assert.deepEqual((await test()).run.units,[]);
+  await click('Back to editor');
   await click('Preview');
   await dialog.getByText('0 matching units').waitFor();
   assert.equal(await dialog.getByText('Run workflow').count(),0);
@@ -62,7 +77,36 @@ async function exercise(browser) {
   await page.locator('input[name=title]').fill('Check the lease with management');
   await click('Move down');
   await click('Move up');
+  await click('Test workflow');
+  await expectUnits.fill('C-01');
+  await dialog.locator('[name=created]').fill('1');
+  await dialog.locator('[name=skipped]').fill('0');
+  const wrong=await test(false);
+  assert.deepEqual(wrong.missing,['C-01']);
+  assert.deepEqual(wrong.unexpected,['A-02']);
+  await outcome.getByText('Missing · C-01').waitFor();
+  await outcome.getByText('Unexpected · A-02').waitFor();
+  await shot('annixe-workflow-test');
+  for(const width of [320,390,760,761,1360]){
+    await page.setViewportSize({width,height:1010});
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await expectUnits.fill('A-02');
+  await dialog.locator('[name=as_of]').fill(wrong.as_of);
+  assert.equal((await test()).run.created,1);
+  await click('Back to editor');
   await click('Save workflow');
+  await click('Test workflow');
+  assert.equal(await expectUnits.inputValue(),'A-02');
+  assert.equal(await dialog.locator('[name=as_of]').inputValue(),wrong.as_of);
+  const checking=page.waitForRequest(r=>r.url().endsWith('/workflows')&&r.method()==='POST');
+  await test();
+  const checked=(await checking).postDataJSON();
+  assert.ok(checked.id && !checked.recipe);
+  await click('Back to editor');
+  await click('Run history');
+  assert.equal(await dialog.locator('.line').count(),0);
+  await click('Close',dialog);
   await click('Preview');
   await click('Run workflow');
   await dialog.getByText(/1 follow-up created/).waitFor();
@@ -78,6 +122,13 @@ async function exercise(browser) {
       await click(label,dialog);
       await choose('connector',key);
       const prior=(await calls()).length;
+      await click('Test workflow');
+      await expectUnits.fill('A-02');
+      const dry=await test();
+      assert.deepEqual(dry.payload.units,['A-02']);
+      assert.match(await outcome.innerText(),/Payload preview/);
+      assert.equal((await calls()).length,prior);
+      await click('Back to editor');
       await click('Preview');
       await dialog.getByText('Fields to send').waitFor();
       const text=await dialog.innerText();
@@ -86,6 +137,7 @@ async function exercise(browser) {
       await click('Approve and send');
       const received=await calls();
       assert.equal(received.length,prior+1);
+      assert.deepEqual(received.at(-1).payload,dry.payload);
       assert.deepEqual(received.at(-1).payload.units,['A-02']);
       if (key==='offline') {
         await dialog.getByText('Check delivery',{exact:true}).waitFor();

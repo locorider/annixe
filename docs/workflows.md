@@ -12,6 +12,16 @@ Open **More → Workflows** as the property owner. Each workflow belongs to the 
 
 ![Saved workflow and unit matching](images/workflows.png)
 
+## Test a workflow before running it
+
+Choose **Test workflow** on a saved workflow, an edited copy or a new draft. Enter the exact set of unit codes you expect, separated by commas or line breaks. Leave the list empty to assert that no units qualify. The two optional counts check how many new follow-ups the workflow would create and how many it would skip because one with the same title is already open.
+
+For example, choose **Vacancy checks** on the unchanged sample building. Expect `D-01`, one new follow-up and zero already open. Run the test. Change the expected unit to `C-01` and repeat. A failed test lists C-01 as missing and D-01 as unexpected, even though both sets contain one unit. The result shows each step, any proposed deadlines, the brief and the exact outgoing fields for a configured connection.
+
+The optional test date controls occupancy, the lease window, overdue balances and follow-up deadlines. A blank date uses today in UTC. Annixe uses the records available now, including open tasks, repairs and document checks. It cannot reconstruct deleted leases or a previous version of the property.
+
+The editor keeps the last test inputs in memory for repeat checks. Switching properties, reloading or leaving the editor clears them. A test adds only a pass or fail to the audit log. It leaves tasks, run history, the daily schedule and the property version unchanged. It contacts no model or webhook and issues no approval ticket. Use a fresh preview to authorise a real run.
+
 ## Conditions and actions
 
 Each check uses the current property inventory. The occupancy filter narrows matches. For instance, applying **Rented** to **Confirmed vacancy** yields zero results. Dates use UTC.
@@ -60,8 +70,31 @@ Use the [staff API headers](rust-service.md#api-contract) on `/api/{pid}/workflo
 ```
 
 - `preview` reads the current matches and creates an audit entry. It makes no business changes or provider calls. Check `run`, `tasks` and `payload`.
+- `test` takes either a saved `id` or a draft `recipe`. Supply `expected_units` as an array of unique codes, including `[]` for no matches. Optional fields are `expected_created`, `expected_skipped` and `as_of` in YYYY-MM-DD format. A valid test returns HTTP 200 with `passed`, `missing`, `unexpected`, the expected values and the simulated `run`, `tasks` and `payload`. Check `passed` when using this API in automated tests.
 - `run` needs the same `recipe` and the `ticket` returned by preview. The ticket expires after five minutes. A change of account, property version, UTC date, definition, matching units or destination invalidates the approval.
 - `save` takes a recipe and, for edits, the saved ID. `remove` and `daily` take an ID. Removing a workflow leaves existing tasks and results intact.
 - Local work and the pending delivery record commit together before an external request. If a result is missing, inspect run history and the destination’s receipt. Check the delivery key before using `acknowledge` with a run ID. The server blocks another delivery to the same connection for that property until an unresolved result is reviewed. Wait at least 30 seconds for a pending call. A new manual run gets a new key.
 
 A property can hold 50 definitions, 40 recent runs and 2,000 follow-ups. Each run can match up to 200 units. Resolve pending deliveries before history fills up. A run records up to three distinct steps. Each deadline and lease window ranges from 0 to 365 days.
+
+## Repeat a test suite from the command line
+
+With a fresh local demo running, replace `PROPERTY_ID` with its numeric ID and run the [four sample cases](../samples/workflow-tests.json).
+
+```sh
+python3 scripts/check_workflows.py PROPERTY_ID samples/workflow-tests.json --demo
+```
+
+The runner connects to 127.0.0.1 on `HOUSEFILE_PORT` (default 8742). Use `--demo` only with the development identity. For an existing short-lived owner token, replace `--demo` with `--token-file /private/path/to/owner.token`. Keep the file outside the repository, owned by your account with permissions `0600`.
+
+Each suite is a JSON array of 1 to 30 cases, up to 1 MiB in total. Use the same fields as the HTTP test request and omit `op`. The runner accepts only test fields and sends only the `test` operation. For a saved workflow, replace the example ID with one from the workflow list.
+
+```json
+[
+  {"id": 123, "expected_units": ["D-01"], "expected_created": 1, "expected_skipped": 0}
+]
+```
+
+The runner reads the property revision and UTC date once. Every case uses that revision and defaults to that date. Pass `--version 42` to require revision 42 before the first test. A concurrent edit stops the suite. The output lists case numbers and counts, so you can find the failing case without printing unit codes or payloads.
+
+Exit status 0 means all expectations passed. Status 1 means at least one expectation failed. Status 2 means the runner could not complete the suite. Check the input file, credentials, property revision and local service.

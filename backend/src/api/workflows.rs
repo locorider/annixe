@@ -77,9 +77,40 @@ pub enum Command {
     Save { id: Option<i64>, recipe: Recipe },
     Remove { id: i64 },
     Preview { recipe: Recipe },
+    Test(Box<TestCase>),
     Run { recipe: Recipe, ticket: String },
     Daily { id: i64 },
     Acknowledge { id: i64 },
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TestCase {
+    id: Option<i64>,
+    recipe: Option<Recipe>,
+    expected_units: Vec<String>,
+    expected_created: Option<usize>,
+    expected_skipped: Option<usize>,
+    as_of: Option<String>,
+}
+
+fn expected_units(case: &TestCase) -> Result<BTreeSet<String>> {
+    if case.expected_units.len() > 200
+        || case.expected_created.is_some_and(|n| n > 200)
+        || case.expected_skipped.is_some_and(|n| n > 200)
+    {
+        return Err(Error::Invalid("Expect at most 200 units or follow-ups."));
+    }
+    let mut units = BTreeSet::new();
+    for code in &case.expected_units {
+        let unit = code.trim().to_uppercase();
+        if !domain::valid_unit(&unit) || !units.insert(unit) {
+            return Err(Error::Invalid(
+                "Use valid unit codes and list each one only once.",
+            ));
+        }
+    }
+    Ok(units)
 }
 
 fn validate(r: &mut Recipe, tenant: Uuid) -> Result<()> {
@@ -204,13 +235,28 @@ async fn matches(
     }
     let mut selected = Vec::new();
     for unit in building::inventory(reg, &today, true) {
-        if r.scope != "all" && unit["status"] != r.scope {
+        let code = unit["unit"].as_str().ok_or(Error::Internal)?;
+        let mut status = unit["status"].as_str().ok_or(Error::Internal)?;
+        if status == "vacant" {
+            let since = unit["plan"]["vacant_since"]
+                .as_str()
+                .ok_or(Error::Internal)?;
+            if since > today.as_str()
+                || reg.tenancies.iter().any(|lease| {
+                    lease.unit == code
+                        && lease.start <= today
+                        && (lease.end.is_empty() || lease.end.as_str() >= since)
+                })
+            {
+                status = "unknown";
+            }
+        }
+        if r.scope != "all" && status != r.scope {
             continue;
         }
-        let code = unit["unit"].as_str().ok_or(Error::Internal)?;
         let hit = match r.rule.as_str() {
-            "vacancy" => unit["status"] == "vacant",
-            "unknown" => unit["status"] == "unknown",
+            "vacancy" => status == "vacant",
+            "unknown" => status == "unknown",
             "lease_end" => unit["current"]["end"]
                 .as_str()
                 .is_some_and(|d| !d.is_empty() && d <= last.as_str()),
@@ -373,7 +419,7 @@ pub async fn workflow(
 ) -> Reply {
     let mut db = Session::begin(app.clone(), access.clone()).await?;
     db.owner()?;
-    let preview = matches!(cmd, Command::Preview { .. });
+    let preview = matches!(cmd, Command::Preview { .. } | Command::Test(_));
     let p = if preview {
         let p = db.property(pid).await?;
         if !p.full {
@@ -392,6 +438,71 @@ pub async fn workflow(
     let now = OffsetDateTime::now_utc();
     let today = now.date().to_string();
     let (mut recipe, ticket, daily) = match cmd {
+        Command::Test(case) => {
+            let expected = expected_units(&case)?;
+            let mut recipe = match (case.id, case.recipe) {
+                (Some(id), None) => w
+                    .saved
+                    .iter()
+                    .find(|s| s.id == id)
+                    .ok_or(Error::Missing)?
+                    .recipe
+                    .clone(),
+                (None, Some(recipe)) => recipe,
+                _ => {
+                    return Err(Error::Invalid(
+                        "Choose a saved workflow or provide one draft.",
+                    ));
+                }
+            };
+            validate(&mut recipe, tenant)?;
+            let day = match case.as_of {
+                None => now.date(),
+                Some(day) => {
+                    date(&day)?;
+                    Date::parse(&day, format_description!("[year]-[month]-[day]"))
+                        .ok()
+                        .filter(|d| (2..=9998).contains(&d.year()))
+                        .ok_or(Error::Invalid("Choose a test year from 0002 through 9998."))?
+                }
+            };
+            let units = matches(&mut db, pid, &reg, &recipe, day).await?;
+            let actual: BTreeSet<_> = units.iter().cloned().collect();
+            let (run, tasks, payload) = prepare(
+                &reg.tasks,
+                recipe,
+                units,
+                now.replace_date(day),
+                tenant,
+                false,
+            )?;
+            let passed = expected == actual
+                && case.expected_created.is_none_or(|n| n == run.created)
+                && case.expected_skipped.is_none_or(|n| n == run.skipped);
+            let result = json!({
+                "as_of":day.to_string(), "passed":passed, "expected_units":expected,
+                "missing":expected.difference(&actual).collect::<Vec<_>>(),
+                "unexpected":actual.difference(&expected).collect::<Vec<_>>(),
+                "expected_created":case.expected_created, "expected_skipped":case.expected_skipped,
+                "run":{"recipe":run.recipe,"units":run.units,"created":run.created,
+                    "skipped":run.skipped,"brief":run.brief,"destination":run.destination},
+                "tasks":tasks.iter().map(|t|json!({"unit":t.unit,"due":t.due})).collect::<Vec<_>>(),
+                "payload":payload
+            });
+            db.finish(
+                if passed {
+                    "Workflow test passed"
+                } else {
+                    "Workflow test failed"
+                },
+                Some(pid),
+                case.id,
+                Some(p.version),
+                false,
+            )
+            .await?;
+            return Ok(Json(result));
+        }
         Command::Save { id, mut recipe } => {
             validate(&mut recipe, tenant)?;
             if w.saved.iter().any(|s| {
