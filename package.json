@@ -1,0 +1,11 @@
+{
+  "name": "annixe-ui-checks",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "python3 scripts/check-site.py",
+    "test:workspace": "HOUSEFILE_BROWSER_TEST=1 python3 -B tests/connector_fixture.py ./scripts/dev.sh test"
+  },
+  "devDependencies": {"axe-core": "4.10.3", "playwright": "1.66.1"}
+}

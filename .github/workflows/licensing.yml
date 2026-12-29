@@ -1,0 +1,18 @@
+name: Route licensing requests
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  route:
+    if: startsWith(github.event.issue.title, '[Licensing]') && github.event.repository.owner.type == 'User'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Assign the request to the repository owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent

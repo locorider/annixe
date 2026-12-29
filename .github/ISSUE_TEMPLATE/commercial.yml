@@ -1,0 +1,22 @@
+name: Commercial licensing request
+description: Contact the rights holder before using Annixe commercially.
+title: "[Licensing] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request goes to the Annixe repository owner. Issues are public. Leave out personal contact details, client identities, building addresses, credentials and confidential terms. The owner can arrange a private follow-up.
+  - type: textarea
+    id: proposed-use
+    attributes:
+      label: How do you plan to use Annixe?
+      description: Describe the use in general terms. Mention whether you plan internal use, hosting or distribution.
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Commercial permission
+      options:
+        - label: I understand that I need a separate written license from the rights holder before commercial use.
+          required: true
